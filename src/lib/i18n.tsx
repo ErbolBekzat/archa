@@ -76,6 +76,9 @@ const ru = {
   "ad.active": "Активен", "ad.disabled": "Отключён", "ad.enable": "Включить", "ad.disable": "Отключить", "ad.owner": "Владелец",
   "ad.created": "Создан", "ad.no_access": "Нет доступа",
 
+  "pwa.install": "Установить приложение", "pwa.offline": "Нет интернета — новые записи не сохранятся",
+  "pwa.ios1": "Откройте этот сайт в Safari.", "pwa.ios2": "Нажмите кнопку «Поделиться» внизу экрана.",
+  "pwa.ios3": "Выберите «На экран „Домой“» и нажмите «Добавить».",
   "err.slug_taken": "Этот адрес уже занят", "err.slug_reserved": "Этот адрес зарезервирован", "err.shop_limit": "Максимум 5 магазинов",
   "err.user_not_found": "Пользователь с таким email не найден — пусть сначала зарегистрируется", "err.forbidden": "Нет доступа",
   "err.order_closed": "Заказ уже закрыт", "err.product_unavailable": "Товар больше недоступен", "err.name_phone_required": "Укажите имя и телефон",
@@ -159,6 +162,9 @@ const ky: Record<Key, string> = {
   "ad.active": "Активдүү", "ad.disabled": "Өчүрүлгөн", "ad.enable": "Күйгүзүү", "ad.disable": "Өчүрүү", "ad.owner": "Ээси",
   "ad.created": "Түзүлгөн", "ad.no_access": "Уруксат жок",
 
+  "pwa.install": "Тиркемени орнотуу", "pwa.offline": "Интернет жок — жаңы жазуулар сакталбайт",
+  "pwa.ios1": "Бул сайтты Safari'де ачыңыз.", "pwa.ios2": "Экрандын ылдыйындагы «Бөлүшүү» баскычын басыңыз.",
+  "pwa.ios3": "«Башкы экранга» тандап, «Кошуу» басыңыз.",
   "err.slug_taken": "Бул дарек бош эмес", "err.slug_reserved": "Бул дарек корголгон", "err.shop_limit": "Эң көп 5 дүкөн",
   "err.user_not_found": "Мындай email менен колдонуучу табылган жок — алгач катталсын", "err.forbidden": "Уруксат жок",
   "err.order_closed": "Буйрутма жабылган", "err.product_unavailable": "Товар жеткиликсиз", "err.name_phone_required": "Атыңызды жана телефонуңузду жазыңыз",

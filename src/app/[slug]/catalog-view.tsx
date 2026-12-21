@@ -110,7 +110,7 @@ export function CatalogView({ data }: { data: Catalog }) {
   return (
     <div className="min-h-screen bg-white">
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold">{shop.name}</h1>
           </div>

@@ -1,25 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cacheLife, cacheTag } from "next/cache";
-import { serverClient } from "@/lib/supabase";
-import type { Catalog } from "@/lib/types";
+import { getCatalog } from "@/lib/catalog";
 import { CatalogView } from "./catalog-view";
-
-async function getCatalog(slug: string): Promise<Catalog | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag(`catalog:${slug}`);
-  const { data, error } = await serverClient().rpc("get_catalog", { p_slug: slug });
-  if (error) throw new Error(error.message);
-  return (data as Catalog | null) ?? null;
-}
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const data = await getCatalog(slug);
   if (!data) return { title: "Archa" };
-  return { title: data.shop.name, description: data.shop.description ?? undefined };
+  return {
+    title: { absolute: data.shop.name },
+    description: data.shop.description ?? undefined,
+    manifest: `/${data.shop.slug}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: data.shop.name, statusBarStyle: "default" },
+  };
 }
 
 export default function CatalogPage({ params }: PageProps<"/[slug]">) {

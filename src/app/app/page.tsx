@@ -9,6 +9,7 @@ import { LangSwitch, useT } from "@/lib/i18n";
 import { errKey } from "@/lib/format";
 import type { Role, Shop } from "@/lib/types";
 import { Badge, Button, Card, ErrorText, Field, Input, Logo, Spinner } from "@/components/ui";
+import { InstallAppButton } from "@/components/pwa";
 
 type Membership = { role: Role; shops: Shop };
 
@@ -65,6 +66,7 @@ export default function ShopsPage() {
         </div>
       </header>
 
+      <InstallAppButton className="mb-6 w-full sm:w-auto" />
       <h1 className="mb-4 text-xl font-semibold">{t("nav.shops")}</h1>
       {list.length === 0 && <p className="mb-4 text-sm text-stone-500">{t("shops.none")}</p>}
       <div className="space-y-2">

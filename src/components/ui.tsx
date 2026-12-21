@@ -86,7 +86,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
           <h2 className="font-semibold text-stone-900">{title}</h2>
           <button type="button" onClick={onClose} className="rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="close">✕</button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">{children}</div>
       </div>
     </div>
   );

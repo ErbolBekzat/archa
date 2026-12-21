@@ -9,6 +9,7 @@ import { useSession } from "@/lib/auth";
 import { LangSwitch, useT } from "@/lib/i18n";
 import type { Product, Role, Shop, Stock } from "@/lib/types";
 import { Logo, Spinner } from "./ui";
+import { InstallAppButton, OfflineBanner } from "./pwa";
 
 interface ShopCtx {
   shop: Shop;
@@ -124,6 +125,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <Store className="h-4 w-4" /> {t("nav.catalog")} ↗
             </a>
           </nav>
+          <div className="px-3 pb-2"><InstallAppButton className="w-full" /></div>
           <div className="flex items-center justify-between border-t border-stone-100 p-3">
             <LangSwitch />
             <button type="button" className="text-sm text-stone-500 hover:text-stone-800"
@@ -131,8 +133,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="flex-1 pb-20 lg:pb-0">
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
+        <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+          <OfflineBanner />
+          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
             <Link href="/app" className="truncate font-medium">{value.shop.name}</Link>
             <div className="flex items-center gap-2">
               <LangSwitch />
@@ -143,7 +146,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
           <main className="mx-auto max-w-6xl p-4 sm:p-6">{children}</main>
         </div>
 
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           {mobileNav.map((n) => (
             <Link key={n.href} href={n.href}
               className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] ${active(n.href) ? "text-emerald-800" : "text-stone-500"}`}>

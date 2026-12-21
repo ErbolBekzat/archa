@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#065f46" />
+  <title>Archa · Нет интернета</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fafaf9; color: #1c1917; text-align: center; padding: 24px; box-sizing: border-box; }
+    img { width: 64px; height: 64px; border-radius: 14px; }
+    h1 { font-size: 20px; margin: 20px 0 8px; }
+    p { color: #57534e; margin: 4px 0; font-size: 15px; }
+    button { margin-top: 24px; background: #065f46; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-size: 15px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="" />
+    <h1>Нет интернета · Интернет жок</h1>
+    <p>Проверьте подключение и попробуйте снова.</p>
+    <p>Байланышты текшерип, кайра аракет кылыңыз.</p>
+    <button onclick="location.reload()">Обновить · Жаңылоо</button>
+  </main>
+  <script>window.addEventListener("online", () => location.reload());</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import { errKey } from "@/lib/format";
 import { parseWorkbook, type ImportResult } from "@/lib/excel-import";
 import type { Role, Shop } from "@/lib/types";
 import { useShop } from "@/components/shop-context";
+import { InstallAppButton } from "@/components/pwa";
 import { Badge, Button, Card, ErrorText, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 
 type Member = { user_id: string; email: string; role: Role };
@@ -94,7 +95,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("nav.settings")} />
+      <PageHeader title={t("nav.settings")} actions={<InstallAppButton />} />
 
       <Card className="p-5">
         <h2 className="mb-1 font-semibold">{t("s.catalog_link")}</h2>
