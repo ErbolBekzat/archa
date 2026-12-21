@@ -42,7 +42,7 @@ export default function Dashboard() {
   const steps = [
     [current.length > 0, t("p.new"), base + "products?new=1"],
     [sum("bought") > 0, t("m.add_purchase"), base + "purchases?new=1"],
-    [available.some((p) => p.is_published), ky ? "Товарды жарыялоо" : "Опубликовать товар", base + "products"],
+    [current.some((p) => p.is_published), ky ? "Товарды жарыялоо" : "Опубликовать товар", base + "products"],
     [sum("sold") > 0, t("m.add_sale"), base + "sales?new=1"],
   ] as const;
   const done = steps.filter((s) => s[0]).length;
