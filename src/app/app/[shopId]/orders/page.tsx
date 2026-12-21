@@ -290,8 +290,16 @@ export default function OrdersPage() {
                     <li key={i.id} className="flex justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <p className="font-medium">
+                          {Number(i.discount) === 1 && "🎁 "}
                           {i.product_name} {i.size} × {i.qty}
                         </p>
+                        {Number(i.discount) > 0 && (
+                          <span className="block text-xs text-emerald-800">
+                            {Number(i.discount) === 1
+                              ? ky ? "Белек" : "Подарок"
+                              : `${ky ? "Арзандатуу" : "Скидка"} ${Math.round(Number(i.discount) * 10000) / 100}%`}
+                          </span>
+                        )}
                         {active(o) && (
                           <span
                             className={`text-xs ${row && free !== undefined && free >= 0 ? "text-emerald-800" : "text-amber-800"}`}
@@ -303,7 +311,15 @@ export default function OrdersPage() {
                         )}
                       </div>
                       <span className="shrink-0 tabular-nums">
-                        {money(i.qty * i.unit_price, shop.currency)}
+                        {Number(i.discount) > 0 && (
+                          <s className="mr-1 text-xs text-stone-400">
+                            {money(i.qty * i.unit_price, shop.currency)}
+                          </s>
+                        )}
+                        {money(
+                          Math.round(i.qty * i.unit_price * (1 - Number(i.discount ?? 0)) * 100) / 100,
+                          shop.currency,
+                        )}
                       </span>
                     </li>
                   );

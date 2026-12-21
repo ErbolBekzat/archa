@@ -15,6 +15,7 @@ import { useT } from "@/lib/i18n";
 import { errKey } from "@/lib/format";
 import { parseWorkbook, type ImportResult } from "@/lib/excel-import";
 import type { Role, Shop } from "@/lib/types";
+import { GalleryEditor, ScheduleEditor, VerifiedNote } from "@/components/profile-fields";
 import { useShop } from "@/components/shop-context";
 import { InstallAppButton } from "@/components/pwa";
 import {
@@ -112,6 +113,9 @@ export default function SettingsPage() {
       whatsapp: form.whatsapp?.replace(/\D/g, "") || null,
       telegram: form.telegram?.replace(/^@/, "").trim() || null,
       currency: form.currency.trim() || "сом",
+      schedule: form.schedule?.length === 7 ? form.schedule : [],
+      gallery: form.gallery ?? [],
+      timezone: form.timezone || "Asia/Bishkek",
     };
     const { data, error } = await supabase
       .from("shops")
@@ -388,12 +392,23 @@ export default function SettingsPage() {
                 />
               </Field>
               {brandField("instagram", "Instagram", "@archa_shop")}
-              {brandField(
-                "hours",
-                ky ? "Иштөө убактысы" : "Часы работы",
-                "10:00 – 20:00",
-              )}
             </div>
+            <ScheduleEditor
+              value={form.schedule}
+              timezone={form.timezone}
+              onChange={(schedule) => setForm({ ...form, schedule })}
+              onZone={(timezone) => setForm({ ...form, timezone })}
+              ky={ky}
+              disabled={!isOwner}
+            />
+            <GalleryEditor
+              shopId={shop.id}
+              value={form.gallery}
+              onChange={(gallery) => setForm({ ...form, gallery })}
+              ky={ky}
+              disabled={!isOwner}
+            />
+            <VerifiedNote verified={shop.verified} ky={ky} />
             {brandField(
               "address",
               ky ? "Дарек" : "Адрес",

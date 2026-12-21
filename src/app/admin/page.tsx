@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BadgeCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -21,6 +22,7 @@ type Row = {
   slug: string;
   name: string;
   is_active: boolean;
+  verified?: boolean;
   created_at: string;
   owner_email: string | null;
   products: number;
@@ -50,6 +52,14 @@ export default function AdminPage() {
     }
     load();
   }, [loading, session, router, load]);
+
+  async function verify(r: Row) {
+    await supabase.rpc("admin_set_shop_verified", {
+      p_shop: r.id,
+      p_verified: !r.verified,
+    });
+    load();
+  }
 
   async function toggle(r: Row) {
     await supabase.rpc("admin_set_shop_active", {
@@ -93,7 +103,11 @@ export default function AdminPage() {
               <Badge tone={r.is_active ? "green" : "red"}>
                 {r.is_active ? t("ad.active") : t("ad.disabled")}
               </Badge>
-              <Button
+<Button variant="ghost" onClick={() => verify(r)} title={r.verified ? "Снять значок «Проверен»" : "Выдать значок «Проверен»"}>
+                  <BadgeCheck size={16} className={r.verified ? "text-emerald-700" : "text-stone-300"} />
+                  {r.verified ? "Проверен" : "Не проверен"}
+                </Button>
+                <Button
                 variant={r.is_active ? "danger" : "secondary"}
                 onClick={() => toggle(r)}
               >
@@ -139,7 +153,11 @@ export default function AdminPage() {
                   <Badge tone={r.is_active ? "green" : "red"}>
                     {r.is_active ? t("ad.active") : t("ad.disabled")}
                   </Badge>{" "}
-                  <Button
+                  <Button variant="ghost" onClick={() => verify(r)} title={r.verified ? "Снять значок «Проверен»" : "Выдать значок «Проверен»"}>
+                  <BadgeCheck size={16} className={r.verified ? "text-emerald-700" : "text-stone-300"} />
+                  {r.verified ? "Проверен" : "Не проверен"}
+                </Button>
+                <Button
                     variant={r.is_active ? "danger" : "secondary"}
                     onClick={() => toggle(r)}
                   >

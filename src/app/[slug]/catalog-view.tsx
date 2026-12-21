@@ -4,6 +4,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  BadgeCheck,
+  Gift,
+  Heart,
+  X,
   Check,
   MapPin,
   Clock,
@@ -17,10 +21,12 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { photoUrl, supabase } from "@/lib/supabase";
+import { photoUrl } from "@/lib/supabase";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { errKey, money } from "@/lib/format";
-import type { Catalog, CatalogProduct } from "@/lib/types";
+import type { Catalog, CatalogProduct, CatalogPromotion } from "@/lib/types";
+import { applies, promoBadge, quote, type PricingProduct, type Quote } from "@/lib/pricing";
+import { openStatus } from "@/lib/tz";
 import {
   Button,
   ErrorText,
@@ -35,6 +41,25 @@ type CartItem = { product_id: string; size: string | null; qty: number };
 function available(p: CatalogProduct) {
   return (
     p.in_stock && (!p.sizes.length || !!(p.available_sizes ?? p.sizes).length)
+  );
+}
+
+/** Variant key → its size part ("Красный · 40" → "40") */
+function sizeOf(p: CatalogProduct, key: string) {
+  return p.colors?.length && p.size_options?.length ? key.split(" · ")[1] ?? key : key;
+}
+function colorOf(p: CatalogProduct, key: string) {
+  return p.colors?.length ? key.split(" · ")[0] : "";
+}
+
+function PriceTag({ price, now, cur }: { price: number; now: number; cur: string }) {
+  return now < price ? (
+    <span className="flex flex-wrap items-baseline gap-x-1.5">
+      <strong className="text-red-700">{money(now, cur)}</strong>
+      <s className="text-xs text-stone-400">{money(price, cur)}</s>
+    </span>
+  ) : (
+    <strong>{money(price, cur)}</strong>
   );
 }
 
@@ -112,6 +137,17 @@ export function CatalogView({ data }: { data: Catalog }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const promotions = useMemo(() => data.promotions ?? [], [data.promotions]);
+  const collections = useMemo(() => data.collections ?? [], [data.collections]);
+  const [promoFilter, setPromoFilter] = useState<CatalogPromotion | null>(null);
+  const [spotlight, setSpotlight] = useState<CatalogPromotion | null>(null);
+  const [favs, setFavs] = useState<string[]>([]);
+  const [favOnly, setFavOnly] = useState(false);
+  const [color, setColor] = useState("");
+  const [gallery, setGallery] = useState<string | null>(null);
+  // Server's price when it differs from the preview (promotion ended, limit reached…)
+  const [serverQuote, setServerQuote] = useState<{ total: number; savings: number } | null>(null);
+  const favKey = `archa.fav.${shop.slug}`;
 
   useEffect(() => {
     try {
@@ -128,14 +164,33 @@ export function CatalogView({ data }: { data: Catalog }) {
           ),
         );
     } catch {}
+    try {
+      const f = JSON.parse(localStorage.getItem(favKey) ?? "[]");
+      if (Array.isArray(f)) setFavs(f.filter((x) => typeof x === "string").slice(0, 200));
+    } catch {}
     setLoaded(true);
-  }, [storeKey]);
+  }, [storeKey, favKey]);
+  // Full-screen promotion: once per visit
+  useEffect(() => {
+    const full = promotions.find((p) => p.fullscreen);
+    if (!full) return;
+    try {
+      const key = `archa.spot.${shop.slug}.${full.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    setSpotlight(full);
+  }, [promotions, shop.slug]);
   useEffect(() => {
     if (!loaded) return;
     try {
       localStorage.setItem(storeKey, JSON.stringify(cart));
+      localStorage.setItem(favKey, JSON.stringify(favs));
     } catch {}
-  }, [cart, storeKey, loaded]);
+  }, [cart, favs, storeKey, favKey, loaded]);
+  useEffect(() => setServerQuote(null), [cart]);
+  const toggleFav = (id: string) =>
+    setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
   const byId = useMemo(
     () => Object.fromEntries(products.map((p) => [p.id, p])),
@@ -161,14 +216,49 @@ export function CatalogView({ data }: { data: Catalog }) {
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [products]);
-  const sizes = [...new Set(products.flatMap((p) => p.sizes))];
+  const sizes = [
+    ...new Set(
+      products.flatMap((p) => (p.colors?.length ? p.size_options ?? [] : p.sizes)),
+    ),
+  ];
+  const pricingCollections = useMemo(
+    () => collections.map((c) => ({ id: c.id, products: c.products })),
+    [collections],
+  );
+  const promoApplies = (promo: CatalogPromotion, p: CatalogProduct) =>
+    applies(
+      promo,
+      { id: p.id, name: p.name, category: p.category, price: p.price, cost: 0, stock: new Map() },
+      pricingCollections,
+    );
+  const promosFor = (p: CatalogProduct) => promotions.filter((pr) => promoApplies(pr, p));
+  /** Price after the best single-item promotion, for the card */
+  const cardPrice = (p: CatalogProduct) => {
+    let best = 0;
+    for (const pr of promosFor(p)) {
+      if (pr.kind === "percent") best = Math.max(best, (p.price * pr.value) / 100);
+      if (pr.kind === "fixed") best = Math.max(best, Math.min(p.price, pr.value));
+    }
+    return Math.round((p.price - best) * 100) / 100;
+  };
+  const filtersActive = !!(cat || q.trim() || filter || stock || favOnly || promoFilter);
+  const [hours, setHours] = useState<ReturnType<typeof openStatus>>(null);
+  useEffect(() => {
+    const update = () => setHours(openStatus(shop.schedule, shop.timezone || "Asia/Bishkek"));
+    update();
+    const timer = setInterval(update, 60000);
+    return () => clearInterval(timer);
+  }, [shop.schedule, shop.timezone]);
   const list = products
     .filter(
       (p) =>
         (!cat || p.category === cat) &&
         (!stock || available(p)) &&
+        (!favOnly || favs.includes(p.id)) &&
+        (!promoFilter || promoApplies(promoFilter, p)) &&
         (!filter ||
-          (available(p) && (p.available_sizes ?? p.sizes).includes(filter))) &&
+          (available(p) &&
+            (p.available_sizes ?? p.sizes).some((k) => sizeOf(p, k) === filter))) &&
         [p.name, p.description, p.category]
           .join(" ")
           .toLowerCase()
@@ -195,7 +285,44 @@ export function CatalogView({ data }: { data: Catalog }) {
     .slice(0, 3);
   const items = cart.filter((i) => byId[i.product_id]);
   const count = items.reduce((a, i) => a + i.qty, 0);
-  const total = items.reduce((a, i) => a + i.qty * byId[i.product_id].price, 0);
+  const gross = items.reduce((a, i) => a + i.qty * byId[i.product_id].price, 0);
+  // Preview with the same engine the server uses; the server has the final word
+  const preview = useMemo((): Quote | null => {
+    if (!items.length) return null;
+    const plenty = 999;
+    const pool: PricingProduct[] = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      price: p.price,
+      cost: 0,
+      stock: new Map(
+        p.sizes.length
+          ? p.sizes.map((k) => [k, available(p) && (p.available_sizes ?? p.sizes).includes(k) ? plenty : 0] as const)
+          : [[null, available(p) ? plenty : 0] as const],
+      ),
+    }));
+    for (const pr of promotions)
+      if (pr.kind === "gift" && pr.gift_product_id && !pool.some((x) => x.id === pr.gift_product_id))
+        pool.push({
+          id: pr.gift_product_id,
+          name: pr.gift_name ?? pr.name,
+          category: null,
+          price: Number(pr.gift_price ?? 0),
+          cost: 0,
+          stock: new Map([[pr.gift_size ?? null, plenty]]),
+        });
+    try {
+      return quote(pool, pricingCollections, promotions, items, "online");
+    } catch {
+      return null;
+    }
+  }, [items, products, promotions, pricingCollections]);
+  const total = serverQuote?.total ?? preview?.total ?? gross;
+  const savings = serverQuote?.savings ?? preview?.savings ?? 0;
+  const rowsFor = (i: CartItem) =>
+    preview?.rows.filter((r) => !r.gift && r.product_id === i.product_id && r.size === i.size) ?? [];
+  const giftRows = preview?.rows.filter((r) => r.gift) ?? [];
 
   const valid = (i: CartItem) => {
     const p = byId[i.product_id];
@@ -223,6 +350,7 @@ export function CatalogView({ data }: { data: Catalog }) {
     setOpen(p);
     setPhotoIdx(0);
     setSize("");
+    setColor("");
   }
 
   function add() {
@@ -250,11 +378,15 @@ export function CatalogView({ data }: { data: Catalog }) {
     );
   }
 
-  function orderText(number: number, confirmedTotal: number) {
-    const lines = items.map((i) => {
-      const p = byId[i.product_id];
-      return `• ${p.name}${i.size ? ` (${i.size})` : ""} × ${i.qty} — ${money(p.price * i.qty, cur)}`;
-    });
+  function orderText(
+    number: number,
+    confirmedTotal: number,
+    rows: { name: string; qty: number; net: number; gift: boolean; promo_name: string | null }[],
+  ) {
+    const lines = rows.map(
+      (r) =>
+        `• ${r.gift ? "🎁 " : ""}${r.name} × ${r.qty} — ${money(r.net, cur)}${r.promo_name ? ` (${r.promo_name})` : ""}`,
+    );
     return [
       t("c.msg_hello", { n: number }),
       ...lines,
@@ -281,28 +413,54 @@ export function CatalogView({ data }: { data: Catalog }) {
     }
     setBusy(true);
     setError("");
-    const { data: res, error } = await supabase.rpc("place_order", {
-      p_slug: shop.slug,
-      p_name: name,
-      p_phone: phone,
-      p_comment: details,
-      p_channel: "form",
-      p_items: items.map((i) => ({
-        product_id: i.product_id,
-        size: i.size,
-        qty: i.qty,
-      })),
-    });
+    let res: {
+      number?: number;
+      total?: number;
+      error?: string;
+      quote?: {
+        total: number;
+        savings: number;
+        rows: { name: string; qty: number; net: number; gift: boolean; promo_name: string | null }[];
+      };
+    };
+    try {
+      const response = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: shop.slug,
+          name,
+          phone,
+          comment: details,
+          channel: "form",
+          cart: items.map((i) => ({ product_id: i.product_id, size: i.size, qty: i.qty })),
+          expected_total: total,
+        }),
+      });
+      res = await response.json();
+    } catch {
+      res = { error: "network" };
+    }
     setBusy(false);
-    if (error) {
-      setError(t(errKey(error)));
+    if (res.error || !res.number) {
+      if (res.error === "changed" && res.quote) {
+        // Prices moved (a promotion ended or reached its limit): show the new total, let the customer confirm
+        setServerQuote({ total: res.quote.total, savings: res.quote.savings });
+        setError(
+          tr(
+            "Цены обновились — проверьте итог и отправьте ещё раз",
+            "Баалар жаңырды — жыйынтыкты текшерип, кайра жөнөтүңүз",
+          ),
+        );
+      } else if (res.error === "not_configured" || res.error === "unavailable" || res.error === "network") {
+        setError(tr("Заказы временно недоступны. Напишите магазину напрямую.", "Буйрутмалар убактылуу иштебейт. Дүкөнгө түз жазыңыз."));
+      } else {
+        setError(t(errKey({ message: res.error ?? "" })));
+      }
       return;
     }
-    const { number, total: confirmedTotal } = res as {
-      number: number;
-      total: number;
-    };
-    const text = orderText(number, confirmedTotal ?? total);
+    const number = res.number;
+    const text = orderText(number, res.total ?? total, res.quote?.rows ?? []);
     setCart([]);
     setComment("");
     setReceipt(text);
@@ -355,6 +513,12 @@ export function CatalogView({ data }: { data: Catalog }) {
           <h1 className="text-4xl font-semibold tracking-tight wrap-anywhere sm:text-6xl">
             {shop.name}
           </h1>
+          {shop.verified && (
+            <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-emerald-900">
+              <BadgeCheck size={14} />
+              {tr("Проверенный магазин", "Текшерилген дүкөн")}
+            </span>
+          )}
           {shop.description && (
             <p className="mt-3 max-w-xl text-sm whitespace-pre-line sm:text-base">
               {shop.description}
@@ -378,16 +542,41 @@ export function CatalogView({ data }: { data: Catalog }) {
         </section>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {brand.address && (
-            <span className="flex items-center gap-2">
+            <a
+              className="flex items-center gap-2 underline-offset-4 hover:underline"
+              href={`https://2gis.kg/search/${encodeURIComponent(brand.address)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               <MapPin size={16} />
               {brand.address}
-            </span>
+            </a>
           )}
-          {brand.hours && (
-            <span className="flex items-center gap-2">
-              <Clock size={16} />
-              {brand.hours}
-            </span>
+          {hours ? (
+            <details>
+              <summary className="flex cursor-pointer items-center gap-2">
+                <Clock size={16} />
+                <b className={hours.open ? "text-emerald-700" : "text-stone-500"}>
+                  {hours.open ? tr("Открыто", "Ачык") : tr("Закрыто", "Жабык")}
+                </b>
+                {hours.today && <span>· {tr("сегодня", "бүгүн")} {hours.today.replace("-", "–")}</span>}
+              </summary>
+              <ul className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                {(shop.schedule ?? []).map((range, i) => (
+                  <li key={i} className={`contents ${i === hours.day ? "font-semibold" : ""}`}>
+                    <span>{(lang === "ky" ? ["Дш", "Шш", "Шр", "Бш", "Жм", "Иш", "Жк"] : ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"])[i]}</span>
+                    <span>{range ? range.replace("-", "–") : tr("Выходной", "Дем алыш")}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            brand.hours && (
+              <span className="flex items-center gap-2">
+                <Clock size={16} />
+                {brand.hours}
+              </span>
+            )
           )}
           {(brand.delivery || brand.payment) && (
             <details>
@@ -400,7 +589,76 @@ export function CatalogView({ data }: { data: Catalog }) {
             </details>
           )}
         </div>
-        <div className="mt-8 mb-4 flex flex-wrap items-center gap-2">
+        {!!shop.gallery?.length && (
+          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+            {shop.gallery.map((ph) => (
+              <button key={ph} className="shrink-0" onClick={() => setGallery(ph)} aria-label={tr("Фото магазина", "Дүкөндүн сүрөтү")}>
+                <img src={photoUrl(ph)} alt="" loading="lazy" className="h-24 w-32 rounded-xl object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+        {!!promotions.length && (
+          <div className="mt-6 flex snap-x gap-3 overflow-x-auto pb-2">
+            {promotions.map((pr) => (
+              <button
+                key={pr.id}
+                onClick={() => {
+                  setPromoFilter(promoFilter?.id === pr.id ? null : pr);
+                  document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                style={pr.image ? undefined : highlight}
+                className={`relative isolate flex min-h-36 w-[85%] max-w-md shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl p-5 text-left sm:w-96 ${pr.image ? "text-white" : ""} ${promoFilter?.id === pr.id ? "ring-4 ring-amber-300" : ""}`}
+              >
+                {pr.image && (
+                  <>
+                    <img src={photoUrl(pr.image)} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/75 via-black/30 to-transparent" />
+                  </>
+                )}
+                <span className="mb-2 w-fit rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-stone-900">
+                  {promoBadge(pr, lang === "ky", cur)}
+                </span>
+                <span className="text-lg font-semibold">{pr.name}</span>
+                {pr.description && <span className="mt-1 line-clamp-2 text-sm opacity-90">{pr.description}</span>}
+                {pr.kind === "gift" && pr.gift_name && (
+                  <span className="mt-1 flex items-center gap-1 text-sm"><Gift size={14} />{pr.gift_name}</span>
+                )}
+                {pr.ends_at && (
+                  <span className="mt-2 text-xs opacity-80">
+                    {tr("До", "Чейин")} {new Date(pr.ends_at).toLocaleDateString(lang === "ky" ? "ky-KG" : "ru-RU", { day: "numeric", month: "long", timeZone: shop.timezone || "Asia/Bishkek" })}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {!filtersActive &&
+          collections
+            .map((c) => ({ ...c, items: c.products.map((id) => byId[id]).filter(Boolean) }))
+            .filter((c) => c.items.length)
+            .map((c) => (
+              <section key={c.id} className="mt-8">
+                <h2 className="mb-3 text-xl font-semibold tracking-tight">{c.name}</h2>
+                <div className="flex snap-x gap-3 overflow-x-auto pb-2">
+                  {c.items.map((p) => (
+                    <button key={p.id} onClick={() => show(p)} className="w-36 shrink-0 snap-start text-left sm:w-44">
+                      <div className="relative overflow-hidden rounded-2xl bg-stone-100">
+                        <Photo p={p} className={`aspect-[4/5] w-full ${available(p) ? "" : "opacity-50"}`} />
+                        {!!promosFor(p).length && (
+                          <span className="absolute top-2 left-2 rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-stone-900">
+                            {promoBadge(promosFor(p)[0], lang === "ky", cur)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-2 line-clamp-1 block text-sm">{p.name}</span>
+                      <PriceTag price={p.price} now={cardPrice(p)} cur={cur} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+        <div id="catalog" className="mt-8 mb-4 flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-2xl font-semibold tracking-tight">
             {tr("Каталог", "Каталог")}{" "}
             <span className="text-base font-normal text-stone-500">
@@ -456,6 +714,24 @@ export function CatalogView({ data }: { data: Catalog }) {
               {c || t("a.all")}
             </button>
           ))}
+          {promoFilter && (
+            <button
+              className="flex shrink-0 items-center gap-1 rounded-full bg-amber-300 px-4 py-2 font-medium text-stone-900"
+              onClick={() => setPromoFilter(null)}
+            >
+              {promoFilter.name}
+              <X size={14} />
+            </button>
+          )}
+          <button
+            aria-pressed={favOnly}
+            style={favOnly ? highlight : undefined}
+            className="flex shrink-0 items-center gap-1 rounded-full bg-stone-100 px-4 py-2"
+            onClick={() => setFavOnly(!favOnly)}
+          >
+            <Heart size={14} className={favOnly ? "fill-current" : ""} />
+            {tr("Избранное", "Тандалгандар")} {favs.length ? `· ${favs.filter((id) => byId[id]).length}` : ""}
+          </button>
           <label className="ml-auto flex shrink-0 items-center gap-2 px-2">
             <input
               type="checkbox"
@@ -477,6 +753,8 @@ export function CatalogView({ data }: { data: Catalog }) {
                   setStock(false);
                   setCat("");
                   setQ("");
+                  setFavOnly(false);
+                  setPromoFilter(null);
                 }}
               >
                 {tr(
@@ -489,10 +767,18 @@ export function CatalogView({ data }: { data: Catalog }) {
         )}
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {list.map((p) => (
+            <div key={p.id} className="relative min-w-0">
             <button
-              key={p.id}
+              aria-label={favs.includes(p.id) ? tr("Убрать из избранного", "Тандалгандардан алып салуу") : tr("В избранное", "Тандалгандарга")}
+              aria-pressed={favs.includes(p.id)}
+              onClick={() => toggleFav(p.id)}
+              className="absolute top-2 right-2 z-10 rounded-full bg-white/90 p-2 shadow-sm"
+            >
+              <Heart size={16} className={favs.includes(p.id) ? "fill-red-500 text-red-500" : "text-stone-600"} />
+            </button>
+            <button
               onClick={() => show(p)}
-              className="group flex min-w-0 flex-col text-left"
+              className="group flex w-full min-w-0 flex-col text-left"
             >
               <div className="relative w-full overflow-hidden rounded-2xl bg-stone-100">
                 <Photo
@@ -511,13 +797,23 @@ export function CatalogView({ data }: { data: Catalog }) {
                     <Plus size={17} />
                   </span>
                 )}
+                {available(p) && !!promosFor(p).length && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-amber-300 px-2.5 py-1 text-xs font-bold text-stone-900">
+                    {promoBadge(promosFor(p)[0], lang === "ky", cur)}
+                  </span>
+                )}
               </div>
               <span className="mt-3 line-clamp-2 text-sm">{p.name}</span>
-              <strong className="mt-1">{money(p.price, cur)}</strong>
+              <span className="mt-1">
+                <PriceTag price={p.price} now={cardPrice(p)} cur={cur} />
+              </span>
               <span className="mt-1 max-w-full truncate text-xs text-stone-500">
-                {(p.available_sizes ?? p.sizes).join(" · ")}
+                {p.colors?.length
+                  ? [...new Set((p.available_sizes ?? p.sizes).map((k) => colorOf(p, k)))].join(" · ")
+                  : (p.available_sizes ?? p.sizes).join(" · ")}
               </span>
             </button>
+            </div>
           ))}
         </div>
         <p className="mt-16 text-center text-xs text-stone-500">
@@ -595,8 +891,9 @@ export function CatalogView({ data }: { data: Catalog }) {
             </div>
             <div className="flex flex-col gap-4">
               <div>
+                {open.brand && <div className="text-xs uppercase tracking-wide text-stone-500">{open.brand}</div>}
                 <div className="text-2xl font-semibold">
-                  {money(open.price, cur)}
+                  <PriceTag price={open.price} now={cardPrice(open)} cur={cur} />
                 </div>
                 <div
                   className={`mt-1 text-sm ${available(open) ? "text-emerald-800" : "text-stone-400"}`}
@@ -604,15 +901,85 @@ export function CatalogView({ data }: { data: Catalog }) {
                   {available(open) ? t("c.in_stock") : t("c.out_of_stock")}
                 </div>
               </div>
+              {promosFor(open).map((pr) => (
+                <p key={pr.id} className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+                  <b className="shrink-0 rounded-full bg-amber-300 px-2 text-xs leading-5">{promoBadge(pr, lang === "ky", cur)}</b>
+                  <span>
+                    {pr.name}
+                    {pr.kind === "gift" && pr.gift_name && !pr.name.toLowerCase().includes(pr.gift_name.toLowerCase())
+                      ? ` · ${tr("подарок", "белек")}: ${pr.gift_name}`
+                      : ""}
+                    {pr.kind === "minimum" ? ` · ${tr("от", "дан")} ${money(pr.minimum, cur)}` : ""}
+                  </span>
+                </p>
+              ))}
               {open.description && (
                 <p className="whitespace-pre-line text-sm text-stone-600">
                   {open.description}
                 </p>
               )}
-              {open.sizes.length > 0 && (
+              {!!Object.keys(open.specs ?? {}).length && (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  {Object.entries(open.specs ?? {}).map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-stone-500">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {!!open.colors?.length && !!open.size_options?.length && (
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-stone-600">
-                    {t("c.choose_size")}
+                    {tr("Цвет", "Түс")}{color ? `: ${color}` : ""}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {open.colors.map((c) => {
+                      const any = (open.available_sizes ?? []).some((k) => colorOf(open, k) === c);
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          disabled={!available(open) || !any}
+                          onClick={() => {
+                            setColor(c);
+                            setSize("");
+                          }}
+                          className={`disabled:line-through disabled:opacity-35 rounded-lg border px-3 py-1.5 text-sm ${color === c ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300"}`}
+                        >
+                          {c}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {!!open.colors?.length && !!open.size_options?.length ? (
+                color && (
+                  <div>
+                    <div className="mb-1.5 text-xs font-medium text-stone-600">{t("c.choose_size")}</div>
+                    <div className="flex flex-wrap gap-2">
+                      {open.size_options.map((sz) => {
+                        const key = `${color} · ${sz}`;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={!(open.available_sizes ?? []).includes(key)}
+                            onClick={() => setSize(key)}
+                            className={`disabled:line-through disabled:opacity-35 min-w-11 rounded-lg border px-3 py-1.5 text-sm ${size === key ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300"}`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )
+              ) : open.sizes.length > 0 && (
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-stone-600">
+                    {open.colors?.length ? tr("Выберите цвет", "Түс тандаңыз") : t("c.choose_size")}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {open.sizes.map((s) => (
@@ -641,9 +1008,15 @@ export function CatalogView({ data }: { data: Catalog }) {
               >
                 {available(open)
                   ? open.sizes.length && !size
-                    ? t("c.choose_size")
+                    ? open.colors?.length && !color
+                      ? tr("Выберите цвет", "Түс тандаңыз")
+                      : t("c.choose_size")
                     : t("c.add")
                   : t("c.out_of_stock")}
+              </Button>
+              <Button variant="secondary" aria-pressed={favs.includes(open.id)} onClick={() => toggleFav(open.id)}>
+                <Heart size={16} className={favs.includes(open.id) ? "fill-red-500 text-red-500" : ""} />
+                {favs.includes(open.id) ? tr("В избранном", "Тандалгандарда") : tr("В избранное", "Тандалгандарга")}
               </Button>
               <Button
                 variant="secondary"
@@ -759,11 +1132,22 @@ export function CatalogView({ data }: { data: Catalog }) {
                         )}
                         {i.size && (
                           <div className="text-xs text-stone-500">
-                            {t("c.size")}: {i.size}
+                            {p.colors?.length ? tr("Вариант", "Вариант") : t("c.size")}: {i.size}
                           </div>
                         )}
+                        {[...new Set(rowsFor(i).filter((r) => r.promo_name && r.discount > 0).map((r) => r.promo_name))].map((n) => (
+                          <div key={n} className="text-xs font-medium text-emerald-800">{n}</div>
+                        ))}
                         <div className="text-sm font-medium">
-                          {money(p.price * i.qty, cur)}
+                          {rowsFor(i).length && rowsFor(i).some((r) => r.discount > 0) ? (
+                            <PriceTag
+                              price={p.price * i.qty}
+                              now={rowsFor(i).reduce((a, r) => a + r.net, 0)}
+                              cur={cur}
+                            />
+                          ) : (
+                            money(p.price * i.qty, cur)
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
@@ -799,6 +1183,22 @@ export function CatalogView({ data }: { data: Catalog }) {
                   );
                 })}
               </ul>
+              {giftRows.map((g) => (
+                <div key={g.product_id + "/" + g.size} className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-sm">
+                  <Gift size={18} className="shrink-0 text-emerald-800" />
+                  <span className="min-w-0 flex-1">
+                    {g.name} × {g.qty}
+                    <span className="block text-xs text-emerald-800">{g.promo_name}</span>
+                  </span>
+                  <b>{tr("Бесплатно", "Акысыз")}</b>
+                </div>
+              ))}
+              {savings > 0 && (
+                <div className="mt-2 flex justify-between text-sm text-emerald-800">
+                  <span>{tr("Скидка по акциям", "Акциялар боюнча арзандатуу")}</span>
+                  <span>−{money(savings, cur)}</span>
+                </div>
+              )}
               <div className="mt-2 flex justify-between border-t border-stone-200 pt-3 font-semibold">
                 <span>{t("o.total")}</span>
                 <span>{money(total, cur)}</span>
@@ -888,6 +1288,40 @@ export function CatalogView({ data }: { data: Catalog }) {
           </>
         )}
       </Modal>
+      <Modal open={!!spotlight} onClose={() => setSpotlight(null)} title={spotlight?.name ?? ""}>
+        {spotlight && (
+          <div className="space-y-4">
+            {spotlight.image && (
+              <img src={photoUrl(spotlight.image)} alt="" className="max-h-[50vh] w-full rounded-2xl object-cover" />
+            )}
+            <span className="inline-block rounded-full bg-amber-300 px-3 py-1 text-sm font-bold text-stone-900">
+              {promoBadge(spotlight, lang === "ky", cur)}
+            </span>
+            {spotlight.description && <p className="whitespace-pre-line">{spotlight.description}</p>}
+            <Button
+              variant="plain"
+              style={highlight}
+              className="w-full py-3"
+              onClick={() => {
+                setPromoFilter(spotlight);
+                setSpotlight(null);
+                setTimeout(() => document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }), 50);
+              }}
+            >
+              {tr("Смотреть товары", "Товарларды көрүү")}
+            </Button>
+          </div>
+        )}
+      </Modal>
+      {gallery && (
+        <button
+          className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-4"
+          onClick={() => setGallery(null)}
+          aria-label={t("a.close")}
+        >
+          <img src={photoUrl(gallery)} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+        </button>
+      )}
     </div>
   );
 }

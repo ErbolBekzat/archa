@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ImagePlus, ArrowLeft, X } from "lucide-react";
 import { PHOTO_BUCKET, photoUrl, supabase } from "@/lib/supabase";
+import { shrink } from "@/lib/image";
 import { useT } from "@/lib/i18n";
 import { errKey, fmtDate, money, today } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -21,7 +22,39 @@ import {
 
 type Draft = Omit<Product, "unit_cost" | "price" | "shop_id"> & {
   sizesText: string;
+  colorsText: string;
+  specsText: string;
 };
+
+const list = (text: string) => [
+  ...new Set(
+    text
+      .split(",")
+      .map((s) => s.trim().replaceAll("·", "-"))
+      .filter(Boolean),
+  ),
+];
+/** Same variant keys the database derives: "Красный · 40", or just the colour / size */
+export function variantKeys(colors: string[], sizes: string[]) {
+  if (!colors.length) return sizes;
+  if (!sizes.length) return colors;
+  return colors.flatMap((c) => sizes.map((s) => `${c} · ${s}`));
+}
+const specsToText = (specs?: Record<string, string>) =>
+  Object.entries(specs ?? {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("\n");
+function textToSpecs(text: string) {
+  const out: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const at = line.indexOf(":");
+    if (at < 1) continue;
+    const key = line.slice(0, at).trim().slice(0, 40);
+    const value = line.slice(at + 1).trim().slice(0, 120);
+    if (key && value) out[key] = value;
+  }
+  return out;
+}
 
 const empty = (): Draft => ({
   id: crypto.randomUUID(),
@@ -33,27 +66,13 @@ const empty = (): Draft => ({
   markup: 0,
   sizes: [],
   sizesText: "",
+  colorsText: "",
+  specsText: "",
   photos: [],
   is_published: true,
   is_archived: false,
 });
 
-/** Shrink photos in the browser before upload (max 1200px, WebP) */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  return new Promise((res, rej) =>
-    canvas.toBlob(
-      (b) => (b ? res(b) : rej(new Error("image"))),
-      "image/webp",
-      0.85,
-    ),
-  );
-}
 
 export default function ProductEditor({
   product,
@@ -69,20 +88,27 @@ export default function ProductEditor({
   const path = usePathname();
   const close = () => router.replace(path);
   const [draft, setDraft] = useState<Draft>(() =>
-    product ? { ...product, sizesText: product.sizes.join(", ") } : empty(),
+    product
+      ? {
+          ...product,
+          // Products saved before colours existed only have `sizes`
+          sizesText: (product.colors?.length || product.size_options?.length
+            ? product.size_options ?? []
+            : product.sizes
+          ).join(", "),
+          colorsText: (product.colors ?? []).join(", "),
+          specsText: specsToText(product.specs),
+        }
+      : empty(),
   );
   const [isNew, setIsNew] = useState(!product);
   const [initial, setInitial] = useState<Record<string, number>>({});
   const [allocation, setAllocation] = useState(product?.allocation ?? {});
   const current = stock[draft.id];
-  const sizes = [
-    ...new Set(
-      draft.sizesText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ),
-  ];
+  const sizeOptions = list(draft.sizesText);
+  const colors = list(draft.colorsText);
+  // Stock is kept per variant key (colour · size)
+  const sizes = variantKeys(colors, sizeOptions);
   const legacy =
     current?.unassigned ??
     (product && !product.sizes.length ? current?.stock : 0) ??
@@ -122,8 +148,8 @@ export default function ProductEditor({
     ) {
       setError(
         ky
-          ? "Калдыгы бар өлчөмдү өчүрүүгө болбойт"
-          : "Нельзя удалить размер с остатком",
+          ? "Калдыгы бар өлчөмдү же түстү өчүрүүгө болбойт"
+          : "Нельзя удалить размер или цвет с остатком",
       );
       return;
     }
@@ -151,6 +177,10 @@ export default function ProductEditor({
       delivery_cost: Number(draft.delivery_cost) || 0,
       markup: Number(draft.markup) || 0,
       sizes,
+      colors,
+      size_options: sizeOptions,
+      brand: draft.brand?.trim() || null,
+      specs: textToSpecs(draft.specsText),
       photos: draft.photos,
       allocation: distribute ? counts : {},
       is_published: draft.is_published,
@@ -340,19 +370,39 @@ export default function ProductEditor({
               </datalist>
             </Field>
           </div>
-          <Field label="Штрихкод">
-            <Input
-              maxLength={80}
-              value={draft.barcode ?? ""}
-              onChange={(e) => set("barcode", e.target.value)}
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={ky ? "Бренд" : "Бренд"}>
+              <Input
+                maxLength={60}
+                value={draft.brand ?? ""}
+                onChange={(e) => set("brand", e.target.value)}
+              />
+            </Field>
+            <Field label="Штрихкод">
+              <Input
+                maxLength={80}
+                value={draft.barcode ?? ""}
+                onChange={(e) => set("barcode", e.target.value)}
+              />
+            </Field>
+          </div>
           <Field label={t("p.description")}>
             <Textarea
               rows={3}
               maxLength={2000}
               value={draft.description ?? ""}
               onChange={(e) => set("description", e.target.value)}
+            />
+          </Field>
+          <Field
+            label={ky ? "Мүнөздөмөлөр" : "Характеристики"}
+            hint={ky ? "Ар бир сапка: Материал: пахта" : "По одной в строке: Материал: хлопок"}
+          >
+            <Textarea
+              rows={3}
+              value={draft.specsText}
+              onChange={(e) => set("specsText", e.target.value)}
+              placeholder={ky ? "Материал: пахта\nӨлкө: Түркия" : "Материал: хлопок\nСтрана: Турция"}
             />
           </Field>
 
@@ -467,6 +517,13 @@ export default function ProductEditor({
           <h2 className="font-semibold">
             {ky ? "Өлчөмдөр жана калдык" : "Размеры и остатки"}
           </h2>
+          <Field label={ky ? "Түстөр (үтүр менен)" : "Цвета (через запятую)"}>
+            <Input
+              value={draft.colorsText}
+              onChange={(e) => set("colorsText", e.target.value)}
+              placeholder={ky ? "Кара, Ак" : "Чёрный, Белый"}
+            />
+          </Field>
           <Field label={t("p.sizes")}>
             <Input
               value={draft.sizesText}
@@ -481,14 +538,14 @@ export default function ProductEditor({
                 <button
                   key={size}
                   type="button"
-                  aria-pressed={sizes.includes(size)}
+                  aria-pressed={sizeOptions.includes(size)}
                   className="min-w-10 rounded-lg border border-stone-200 p-2 text-sm aria-pressed:bg-emerald-900 aria-pressed:text-white"
                   onClick={() =>
                     set(
                       "sizesText",
-                      (sizes.includes(size)
-                        ? sizes.filter((s) => s !== size)
-                        : [...sizes, size]
+                      (sizeOptions.includes(size)
+                        ? sizeOptions.filter((s) => s !== size)
+                        : [...sizeOptions, size]
                       ).join(", "),
                     )
                   }

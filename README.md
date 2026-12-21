@@ -36,10 +36,22 @@ insert into public.platform_admins (user_id)
 select id from auth.users where email = 'you@example.com';
 ```
 
+## Promotions, collections, shop profile, colours (Phase 1)
+
+- Promotions: % off, fixed off, buy X get Y, second item, gift, minimum spend; dates in the
+  shop's time zone, channel (online / till), usage limit. `src/lib/pricing.ts` picks the
+  combination that saves the customer most; gifts stack, one per receipt. Tests: `tests/pricing.test.ts`.
+- The till prices in the browser (staff are trusted members). Catalog orders are priced only by
+  `/api/order` on the server and saved with `place_order_priced` (service role only).
+- Each sale / order line stores its own discount and promotion → `promotion_stats` view.
+- Colours: products have `colors` and `size_options`; the database derives the variant keys
+  in `sizes` ("Красный · 40") that stock, the till and orders already use.
+
 ## Deploy (Vercel)
 
 1. Import the GitHub repo in Vercel.
-2. Add env vars `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Add env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the
+   server-only `SUPABASE_SERVICE_ROLE_KEY` (needed for catalog orders).
 3. In Supabase → Authentication → URL Configuration, set **Site URL** to the Vercel domain
    and add `https://<domain>/**` to Redirect URLs (needed for email confirmation links).
 

@@ -2,6 +2,10 @@ export type Role = "owner" | "staff";
 
 export interface Shop {
   brand?: Record<string, string>;
+  schedule?: string[];
+  gallery?: string[];
+  verified?: boolean;
+  timezone?: string;
   id: string;
   slug: string;
   name: string;
@@ -14,6 +18,10 @@ export interface Shop {
 }
 
 export interface Product {
+  colors?: string[];
+  size_options?: string[];
+  brand?: string | null;
+  specs?: Record<string, string>;
   barcode?: string;
   threshold?: number;
   featured?: boolean;
@@ -62,6 +70,7 @@ export interface Movement {
 }
 
 export interface Sale extends Movement {
+  promo_id?: string | null;
   ticket?: string;
   payment?: string;
   discount: number;
@@ -89,6 +98,8 @@ export interface Order {
     size: string | null;
     qty: number;
     unit_price: number;
+    discount?: number;
+    promo_id?: string | null;
   }[];
 }
 
@@ -104,6 +115,10 @@ export interface MonthRow {
 }
 
 export interface CatalogProduct {
+  colors?: string[];
+  size_options?: string[];
+  brand?: string | null;
+  specs?: Record<string, string>;
   available_sizes?: string[];
   featured?: boolean;
   id: string;
@@ -125,6 +140,33 @@ export interface Catalog {
     whatsapp: string | null;
     telegram: string | null;
     currency: string;
+    schedule?: string[];
+    gallery?: string[];
+    verified?: boolean;
+    timezone?: string;
   };
   products: CatalogProduct[];
+  collections?: { id: string; name: string; products: string[] }[];
+  promotions?: CatalogPromotion[];
+}
+
+export interface CatalogPromotion {
+  id: string;
+  name: string;
+  description: string;
+  image: string;
+  fullscreen: boolean;
+  kind: "percent" | "fixed" | "bundle" | "second" | "gift" | "minimum";
+  value: number;
+  buy: number;
+  free: number;
+  minimum: number;
+  scope: "all" | "products" | "category" | "collection";
+  targets: string[];
+  ends_at: string | null;
+  gift_product_id: string | null;
+  gift_size: string | null;
+  gift_name: string | null;
+  gift_photo: string | null;
+  gift_price: number | null;
 }

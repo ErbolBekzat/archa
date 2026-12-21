@@ -22,6 +22,7 @@ import {
   Settings,
   ShoppingBag,
   Store,
+  Tags,
   Truck,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -192,6 +193,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
     },
     { href: `${base}/reports`, label: t("nav.reports"), icon: BarChart3 },
     { href: `${base}/settings`, label: t("nav.settings"), icon: Settings },
+    { href: `${base}/promotions`, label: ky ? "Акциялар" : "Акции", icon: Tags },
   ];
   const active = (href: string) =>
     href === base ? pathname === base : pathname.startsWith(href);
@@ -332,7 +334,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             <Plus size={21} />
           </button>
           <button
-            className={`col-start-5 row-start-1 flex flex-col items-center justify-center text-[11px] ${[nav[2], nav[3], nav[5], nav[6]].some((n) => active(n.href)) ? "font-bold text-emerald-900 bg-emerald-50" : "text-stone-500"}`}
+            className={`col-start-5 row-start-1 flex flex-col items-center justify-center text-[11px] ${[nav[2], nav[3], nav[5], nav[6], nav[7]].some((n) => active(n.href)) ? "font-bold text-emerald-900 bg-emerald-50" : "text-stone-500"}`}
             onClick={() => setSheet("more")}
           >
             <Ellipsis size={21} />
@@ -365,7 +367,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <LangSwitch />
             </div>
           )}
-          {(sheet === "quick" ? actions : [nav[3], nav[2], nav[5], nav[6]]).map(
+          {(sheet === "quick" ? actions : [nav[3], nav[2], nav[7], nav[5], nav[6]]).map(
             (n) => (
               <Link
                 className="flex min-h-14 items-center gap-4 border-b border-stone-100 font-medium"

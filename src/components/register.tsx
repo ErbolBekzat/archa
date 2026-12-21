@@ -19,6 +19,8 @@ import { photoUrl, supabase } from "@/lib/supabase";
 import { errKey, fmtDate, money, today } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import type { Product, Sale } from "@/lib/types";
+import { PricingError, quote, type Quote } from "@/lib/pricing";
+import { collectionsFrom, livePromos, pricingProduct, type PromotionRow } from "@/lib/shop-pricing";
 import { useShop } from "./shop-context";
 import { Button, ErrorText, Field, Input } from "./ui";
 
@@ -145,6 +147,27 @@ export function Register({ initialId, kind, close, changed }: Props) {
     };
   }, []);
 
+  // Live till promotions (sales only)
+  const [promoData, setPromoData] = useState<{
+    rows: PromotionRow[];
+    usage: { promo_id: string; uses: number }[];
+    items: { collection_id: string; product_id: string }[];
+  } | null>(null);
+  useEffect(() => {
+    if (!sale) return;
+    Promise.all([
+      supabase.from("promotions").select("*").eq("shop_id", shop.id).eq("enabled", true),
+      supabase.from("promotion_usage").select("promo_id, uses"),
+      supabase.from("collection_items").select("collection_id, product_id").eq("shop_id", shop.id),
+    ]).then(([p, u, i]) =>
+      setPromoData({
+        rows: (p.data ?? []) as PromotionRow[],
+        usage: (u.data ?? []) as { promo_id: string; uses: number }[],
+        items: (i.data ?? []) as { collection_id: string; product_id: string }[],
+      }),
+    );
+  }, [sale, shop.id]);
+
   useEffect(() => {
     supabase
       .from(kind)
@@ -196,7 +219,39 @@ export function Register({ initialId, kind, close, changed }: Props) {
         ) / 100,
     };
   });
-  const total = lines.reduce((sum, item) => sum + item.net, 0);
+  // Promotion pricing: the engine picks the best combination; manual discounts replace promotions on their line
+  const priced = useMemo((): { quote: Quote | null; problem: string } => {
+    if (!sale || !promoData || !cart.length) return { quote: null, problem: "" };
+    const promos = livePromos(promoData.rows, promoData.usage, "pos");
+    const ids = new Set([
+      ...cart.map((l) => l.product.id),
+      ...promos.flatMap((p) => (p.gift_product_id ? [p.gift_product_id] : [])),
+    ]);
+    const pool = products.filter((p) => ids.has(p.id)).map((p) => pricingProduct(p, stock[p.id]));
+    try {
+      return {
+        quote: quote(
+          pool,
+          collectionsFrom(promoData.items),
+          promos,
+          lines.map((l) => ({
+            product_id: l.product.id,
+            size: l.size,
+            qty: l.qty,
+            manual: l.discount * 100 || undefined,
+          })),
+          "pos",
+        ),
+        problem: "",
+      };
+    } catch (e) {
+      return { quote: null, problem: e instanceof PricingError ? e.message : "invalid" };
+    }
+  }, [sale, promoData, cart, lines, products, stock]);
+  const rowsFor = (id: string, size: string | null) =>
+    priced.quote?.rows.filter((r) => !r.gift && r.product_id === id && r.size === size) ?? [];
+  const gifts = priced.quote?.rows.filter((r) => r.gift) ?? [];
+  const total = priced.quote ? priced.quote.total : lines.reduce((sum, item) => sum + item.net, 0);
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
 
   function add(product: Product, size: string | null = null) {
@@ -236,14 +291,28 @@ export function Register({ initialId, kind, close, changed }: Props) {
     setError("");
     try {
       const ticket = sale ? crypto.randomUUID() : undefined;
-      const payload = lines.map(({ product, size, qty, discount }) => ({
-        product_id: product.id,
-        shop_id: shop.id,
-        size,
-        qty,
-        date,
-        ...(sale ? { ticket, payment, discount } : {}),
-      }));
+      if (sale && priced.problem) throw new Error(priced.problem);
+      const payload =
+        sale && priced.quote
+          ? priced.quote.rows.map((r) => ({
+              product_id: r.product_id,
+              shop_id: shop.id,
+              size: r.size,
+              qty: r.qty,
+              date,
+              ticket,
+              payment,
+              discount: r.discount,
+              promo_id: r.promo_id,
+            }))
+          : lines.map(({ product, size, qty, discount }) => ({
+              product_id: product.id,
+              shop_id: shop.id,
+              size,
+              qty,
+              date,
+              ...(sale ? { ticket, payment, discount } : {}),
+            }));
       const { error, data } = await supabase
         .from(kind)
         .insert(payload)
@@ -531,10 +600,26 @@ export function Register({ initialId, kind, close, changed }: Props) {
                         <span className="wrap-anywhere">
                           {p.name} {size}
                         </span>
-                        <span className="shrink-0">
-                          {money(lines[i].net, cur)}
+                        <span className="shrink-0 text-right">
+                          {priced.quote ? (
+                            <>
+                              {rowsFor(p.id, size).some((r) => r.discount > 0) && (
+                                <s className="mr-1 text-xs font-normal text-stone-400">
+                                  {money(lines[i].gross, cur)}
+                                </s>
+                              )}
+                              {money(rowsFor(p.id, size).reduce((a, r) => a + r.net, 0), cur)}
+                            </>
+                          ) : (
+                            money(lines[i].net, cur)
+                          )}
                         </span>
                       </div>
+                      {[...new Set(rowsFor(p.id, size).filter((r) => r.promo_name).map((r) => r.promo_name))].map((name) => (
+                        <p key={name} className="text-xs font-medium text-emerald-800">
+                          {(ky ? "Акция" : "Акция") + " · " + name}
+                        </p>
+                      ))}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center rounded-xl bg-[#edf5ef]">
                           <button
@@ -619,6 +704,29 @@ export function Register({ initialId, kind, close, changed }: Props) {
                     </div>
                   );
                 })}
+                {gifts.map((g) => (
+                  <div key={g.product_id + "/" + g.size} className="flex justify-between rounded-xl bg-emerald-50 p-3 text-sm">
+                    <span className="wrap-anywhere">
+                      🎁 {g.name} × {g.qty}
+                      <span className="block text-xs text-emerald-800">{g.promo_name}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold">{money(0, cur)}</span>
+                  </div>
+                ))}
+                {priced.quote?.simplified && (
+                  <p className="text-xs text-amber-700">
+                    {ky
+                      ? "Чоң чек: топтом акциялары колдонулган жок"
+                      : "Большой чек: акции на наборы не применены"}
+                  </p>
+                )}
+                {priced.problem && (
+                  <p className="text-xs text-red-700">
+                    {priced.problem === "out_of_stock"
+                      ? ky ? "Кампада жетишсиз" : "Недостаточно на складе"
+                      : ky ? "Чекти текшериңиз" : "Проверьте чек"}
+                  </p>
+                )}
                 {sale && (
                   <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
                     {methods.map((method) => (
@@ -645,13 +753,18 @@ export function Register({ initialId, kind, close, changed }: Props) {
               </div>
               <div className="space-y-3 border-t border-black/5 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <ErrorText>{error}</ErrorText>
+                {!!priced.quote?.savings && (
+                  <div className="flex justify-between text-sm text-emerald-800">
+                    <span>{ky ? "Үнөмдөлдү" : "Скидки"}</span>−{money(priced.quote.savings, cur)}
+                  </div>
+                )}
                 <div className="flex justify-between text-lg font-bold">
                   <span>{totalLabel}</span>
                   {money(total, cur)}
                 </div>
                 <Button
                   type="submit"
-                  disabled={busy || !cart.length}
+                  disabled={busy || !cart.length || (sale && (!promoData || !!priced.problem))}
                   className="h-12 w-full"
                 >
                   {busy ? t("a.loading") : t("a.save")}
