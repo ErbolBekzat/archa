@@ -1,40 +1,235 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  ChartNoAxesCombined,
+  ChevronDown,
+  CirclePlay,
+  FileSpreadsheet,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
 import { LangSwitch, useT } from "@/lib/i18n";
 import { Logo } from "@/components/ui";
+import { DemoShop } from "@/components/demo-shop";
+
+const signup = "/login?mode=register";
+const primary =
+  "inline-flex items-center justify-center gap-3 rounded-xl bg-[#123d32] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#23634e]";
+const heading = "text-3xl font-semibold tracking-tight sm:text-4xl";
 
 export default function Landing() {
-  const { t } = useT();
+  const { lang, t } = useT();
+  const [tab, setTab] = useState(0);
+  const ky = lang === "ky";
+  const features = ky ? "Мүмкүнчүлүктөр" : "Возможности";
+  const price = ky ? "Баасы" : "Стоимость";
+  const faq = ky ? "Суроолор" : "Вопросы";
+  const start = t("shops.create");
+  const questions = ky
+    ? [
+        [
+          "Демону катталбай колдонсом болобу?",
+          "Ооба. Витринадан товар тандап, кассада сатууну ырастаңыз. Баракты жаңыртканда демо баштапкы абалына келет.",
+        ],
+        [
+          "Кардарлар товарлардын санын көрөбү?",
+          "Кардарлар товар бар же жок экенин гана көрүшөт. Сатып алуу баасы жана пайда көрсөтүлбөйт.",
+        ],
+        [
+          "Сатуучуга өзүнчө кирүү укугун берсем болобу?",
+          "Ооба. Кызматкер товарлардын келишин жана сатылышын каттайт, буйрутмаларды иштетет. Бааларды ээси гана өзгөртөт.",
+        ],
+      ]
+    : [
+        [
+          "Можно попробовать без регистрации?",
+          "Да. Выберите товар на демо-витрине и подтвердите продажу на кассе. При обновлении страницы демо вернётся в исходное состояние.",
+        ],
+        [
+          "Покупатели увидят остатки и себестоимость?",
+          "На витрине видно только наличие товара. Количество, закупочные цены и прибыль остаются внутри магазина.",
+        ],
+        [
+          "Можно дать продавцу отдельный доступ?",
+          "Да. Сотрудник сможет записывать поступления и продажи, обрабатывать заказы. Менять цены может только владелец.",
+        ],
+      ];
   return (
-    <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <Logo />
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-[#fafbf7] text-[#123d32] [&_button:enabled]:cursor-pointer">
+      <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-4 py-5 sm:px-8">
+        <Logo className="text-2xl" />
+        <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
+          <a href="#features">{features}</a>
+          <a href="#migration">Excel</a>
+          <a href="#price">{price}</a>
+          <a href="#faq">{faq}</a>
+        </nav>
+        <div className="flex items-center gap-4">
           <LangSwitch />
-          <Link href="/login" className="text-sm font-medium text-stone-700 hover:text-stone-900">{t("auth.login")}</Link>
+          <Link
+            href="/login"
+            className="rounded-xl border border-[#cad8cf] bg-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-50"
+          >
+            {ky ? "Кирүү" : "Войти"}
+          </Link>
         </div>
       </header>
-
-      <main className="mx-auto max-w-5xl px-5 pb-20 pt-12 sm:pt-20">
-        <h1 className="max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-stone-900 sm:text-5xl">
-          {t("app.tagline")}
-        </h1>
-        <p className="mt-5 max-w-xl text-base text-stone-600 sm:text-lg">{t("app.sub")}</p>
-        <Link href="/login?mode=register"
-          className="mt-8 inline-flex rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900">
-          {t("app.start")}
-        </Link>
-
-        <div className="mt-16 grid gap-4 sm:grid-cols-2">
-          {(["app.f1", "app.f2", "app.f3", "app.f4"] as const).map((k, i) => (
-            <div key={k} className="rounded-xl border border-stone-200 bg-white p-5">
-              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-sm font-semibold text-emerald-800">{i + 1}</div>
-              <p className="font-medium text-stone-800">{t(k)}</p>
+      <main>
+        <div className="mx-auto grid max-w-[1240px] items-center gap-10 px-4 pt-10 pb-16 sm:px-8 lg:grid-cols-[1fr_1.04fr] lg:gap-14 lg:pt-16 lg:pb-24">
+          <div>
+            <p className="mb-5 flex items-center gap-2 text-sm font-semibold text-[#267255]">
+              <span className="h-2 w-2 rounded-full bg-[#249f72]" />
+              {ky
+                ? "Кыргызстандагы дүкөндөр үчүн"
+                : "Для магазинов Кыргызстана"}
+            </p>
+            <h1 className="max-w-xl text-[clamp(2.4rem,5vw,4.35rem)] leading-[1.06] font-semibold tracking-[-0.055em] text-balance">
+              {ky ? "Сатуу, кампа жана " : "Продажи, склад и "}
+              <span className="text-[#148160]">{"онлайн-витрина"}</span>
+              {ky ? " бир жерде" : " в одном месте"}
+            </h1>
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-[#52665e] sm:text-lg">
+              {ky
+                ? "Archa ар бир сатуудан кийин калдыкты жана пайданы эсептейт. Кардарлар шилтеме аркылуу товар тандап, буйрутма беришет."
+                : "Archa считает остатки и прибыль после каждой продажи. Покупатели выбирают товары по ссылке и оформляют заказ в каталоге."}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={signup} className={primary}>
+                {start}
+                <ArrowRight size={18} />
+              </Link>
+              <a
+                href="#demo"
+                onClick={() => setTab(1)}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#c9d8ce] bg-white px-5 py-3.5 text-sm font-semibold hover:bg-emerald-50"
+              >
+                <CirclePlay size={19} />
+                {ky ? "Демону көрүү" : "Открыть демо"}
+              </a>
             </div>
-          ))}
+            <p className="mt-4 text-sm text-[#596e64]">
+              {ky
+                ? "Демону катталбай колдонуп көрүңүз"
+                : "Демо-магазин доступен без регистрации"}
+            </p>
+          </div>
+          <DemoShop tab={tab} onTab={setTab} />
+        </div>
+        <section id="features" className="bg-[#123d32] text-white">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20">
+            <h2 className={heading}>
+              {ky ? "Буйрутмадан кирешеге чейин" : "От заказа до отчёта"}
+            </h2>
+            <div className="mt-10 grid gap-10 md:grid-cols-3">
+              {[Store, ShoppingBag, ChartNoAxesCombined].map((Icon, i) => (
+                <a
+                  key={i}
+                  href="#demo"
+                  onClick={() => setTab(2 - i)}
+                  className="group border-t border-white/20 pt-6"
+                >
+                  <Icon className="mb-6 text-[#9aebc8]" size={30} />
+                  <h3 className="flex items-center gap-3 text-xl font-semibold">
+                    {["Онлайн-витрина", "Касса", ky ? "Отчёттор" : "Отчёты"][i]}
+                    <ArrowRight
+                      className="transition group-hover:translate-x-1"
+                      size={18}
+                    />
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-[#cbddd6]">
+                    {
+                      (ky
+                        ? [
+                            "Сүрөттөрү жана өлчөмдөрү бар каталогду бөлүшүңүз. WhatsApp же Telegram аркылуу буйрутма алыңыз.",
+                            "Сатууну каттаңыз. Archa кампадагы калдыкты автоматтык түрдө жаңылайт.",
+                            "Ай сайын түшкөн акча менен пайданы салыштырыңыз. Баа өзгөрсө да мурунку сатуулар сакталат.",
+                          ]
+                        : [
+                            "Поделитесь каталогом с фото и размерами. Принимайте заказы через WhatsApp или Telegram.",
+                            "Запишите продажу со скидкой или без неё. Archa сразу спишет товар со склада.",
+                            "Сравните выручку и прибыль по месяцам. Новые цены не изменят прошлые продажи.",
+                          ])[i]
+                    }
+                  </p>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+        <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-8 sm:py-24">
+          <section
+            id="migration"
+            className="grid items-center gap-6 rounded-3xl bg-[#def4e9] p-7 sm:p-12 md:grid-cols-2"
+          >
+            <div>
+              <FileSpreadsheet size={34} className="mb-5" />
+              <h2 className={heading}>
+                {ky ? "Excel файлынан көчүрүү" : "Переход из Excel"}
+              </h2>
+            </div>
+            <p className="leading-relaxed">
+              {ky
+                ? "«Товары», «Поступления» жана «Продажи» барактарын даярдаңыз. Дүкөндүн жөндөөлөрүнөн Excel файлын жүктөп, жыйынтыгын текшериңиз."
+                : "Подготовьте файл с листами «Товары», «Поступления» и «Продажи». Загрузите его в настройках магазина и проверьте результат импорта."}
+            </p>
+          </section>
+          <section
+            id="price"
+            className="grid gap-6 border-b border-[#d4dfd7] py-16 md:grid-cols-2"
+          >
+            <h2 className={heading}>{price}</h2>
+            <div>
+              <h3 className="text-xl font-semibold">
+                {ky ? "Демо акысыз" : "Демо бесплатно"}
+              </h3>
+              <p className="my-4 leading-relaxed text-[#52665e]">
+                {ky
+                  ? "Дүкөндү туташтыруу баасын Archa командасынан тактаңыз."
+                  : "Стоимость подключения магазина уточните у команды Archa."}
+              </p>
+              <Link href={signup} className={primary}>
+                {start}
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+          </section>
+          <section id="faq" className="grid gap-6 pt-16 md:grid-cols-2">
+            <h2 className={heading}>
+              {ky ? "Көп берилген суроолор" : "Частые вопросы"}
+            </h2>
+            <div>
+              {questions.map(([q, a]) => (
+                <details
+                  key={q}
+                  className="group border-b border-[#d4dfd7] py-5 first:pt-0"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+                    {q}
+                    <ChevronDown
+                      size={18}
+                      className="shrink-0 group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="mt-3 leading-relaxed text-[#52665e]">{a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
+      <footer className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-8 sm:px-8">
+        <Logo />
+        <Link
+          href={signup}
+          className="inline-flex items-center gap-2 font-semibold"
+        >
+          {start}
+          <ArrowRight size={16} />
+        </Link>
+      </footer>
     </div>
   );
 }

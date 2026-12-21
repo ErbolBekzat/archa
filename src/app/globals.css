@@ -24,3 +24,23 @@ body {
 .tbl .num {
   @apply text-right tabular-nums whitespace-nowrap;
 }
+
+@theme {
+  --color-stone-50: #f7f8f5;
+  --color-stone-900: #19231f;
+  --color-stone-500: #596962;
+  --color-emerald-50: #e4f4eb;
+  --color-emerald-800: #146448;
+  --color-emerald-900: #123d32;
+}
+@layer base {
+  button:enabled, select:enabled { cursor: pointer }
+  :focus-visible { outline: 3px solid #259d76; outline-offset: 3px }
+  h1, h2 { letter-spacing: -.025em; overflow-wrap:anywhere }
+  dialog::backdrop { background: rgb(8 30 23 / .45); backdrop-filter: blur(3px) }
+  body:has(dialog[open]) {overflow:hidden}
+  @media(pointer:coarse){
+    button, input:not([type=checkbox],[type=radio]), select { min-height:44px }
+    input, textarea, select { font-size:16px !important }
+  }
+}

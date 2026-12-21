@@ -1,6 +1,7 @@
 export type Role = "owner" | "staff";
 
 export interface Shop {
+  brand?: Record<string, string>;
   id: string;
   slug: string;
   name: string;
@@ -13,6 +14,11 @@ export interface Shop {
 }
 
 export interface Product {
+  barcode?: string;
+  threshold?: number;
+  featured?: boolean;
+  sort_rank?: number;
+  allocation?: Record<string, number>;
   id: string;
   shop_id: string;
   name: string;
@@ -30,6 +36,9 @@ export interface Product {
 }
 
 export interface Stock {
+  variants?: Record<string, number>;
+  unassigned?: number;
+  available?: number;
   product_id: string;
   bought: number;
   sold: number;
@@ -41,6 +50,7 @@ export interface Stock {
 }
 
 export interface Movement {
+  size?: string | null;
   id: string;
   product_id: string;
   date: string;
@@ -52,6 +62,8 @@ export interface Movement {
 }
 
 export interface Sale extends Movement {
+  ticket?: string;
+  payment?: string;
   discount: number;
   revenue: number;
   profit: number;
@@ -59,16 +71,25 @@ export interface Sale extends Movement {
 }
 
 export interface Order {
+  timeline?: Record<string, string>;
   id: string;
   number: number;
   customer_name: string;
   phone: string;
   comment: string | null;
   channel: "form" | "whatsapp" | "telegram";
-  status: "new" | "confirmed" | "completed" | "cancelled";
+  status:
+    "new" | "confirmed" | "ready" | "delivery" | "completed" | "cancelled";
   total: number;
   created_at: string;
-  order_items: { id: string; product_id: string | null; product_name: string; size: string | null; qty: number; unit_price: number }[];
+  order_items: {
+    id: string;
+    product_id: string | null;
+    product_name: string;
+    size: string | null;
+    qty: number;
+    unit_price: number;
+  }[];
 }
 
 export interface MonthRow {
@@ -83,6 +104,8 @@ export interface MonthRow {
 }
 
 export interface CatalogProduct {
+  available_sizes?: string[];
+  featured?: boolean;
   id: string;
   name: string;
   category: string | null;
@@ -94,6 +117,14 @@ export interface CatalogProduct {
 }
 
 export interface Catalog {
-  shop: { name: string; slug: string; description: string | null; whatsapp: string | null; telegram: string | null; currency: string };
+  shop: {
+    brand?: Record<string, string>;
+    name: string;
+    slug: string;
+    description: string | null;
+    whatsapp: string | null;
+    telegram: string | null;
+    currency: string;
+  };
   products: CatalogProduct[];
 }

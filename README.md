@@ -42,3 +42,27 @@ select id from auth.users where email = 'you@example.com';
 2. Add env vars `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. In Supabase → Authentication → URL Configuration, set **Site URL** to the Vercel domain
    and add `https://<domain>/**` to Redirect URLs (needed for email confirmation links).
+
+## Retail upgrade
+
+Back up the database and test on staging first. Existing installations through 0002 need
+`supabase/migrations/0003_retail.sql` before serving the new interface. Deploy together
+during a maintenance window since older clients omit sizes on sales and purchases.
+
+- Review open orders before migration. Every open order reserves stock until cancellation
+  or completion, including old orders. Reconcile stale orders and negative balances first.
+- For each existing sized product open the editor and distribute the legacy balance across
+  sizes. Historical rows remain unchanged. Unallocated units cannot be ordered by size.
+  Excel imports have no size column. Use the register for new sized movements.
+- Physical stock includes owner corrections. Available stock subtracts active reservations.
+  Corrections do not change purchase or sales history or historical monthly cash figures.
+- The storefront uses cached catalog reads. Checkout validates availability again.
+  Pickup and delivery instructions are stored in the order comment.
+- Barcode scanning requires HTTPS and BarcodeDetector. Manual entry works without a camera.
+  The bell requests permission for notifications while the app is open. Checks run every
+  30 seconds and browsers may throttle background tabs.
+- The landing demo uses local state and sample photos from images.unsplash.com
+  (source photo IDs are the filenames in public/demo). No live orders are sent.
+
+Run `supabase/tests/retail.sql` on a disposable migrated database with a signed-in
+authenticated test user and a free shop slot. It rolls back its data.
