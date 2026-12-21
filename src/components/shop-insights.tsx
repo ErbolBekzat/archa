@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ReportRow } from "./report-row";
 import { Package } from "lucide-react";
 import { useShop } from "./shop-context";
 import { Card, Spinner } from "./ui";
@@ -13,14 +14,20 @@ export function Photo({ product }: { product?: Product }) {
   const photo = product?.photos[0];
   return photo ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoUrl(photo)} alt="" loading="lazy" className="size-10 shrink-0 rounded-xl object-cover" />
+    <img
+      src={photoUrl(photo)}
+      alt=""
+      loading="lazy"
+      className="size-10 shrink-0 rounded-xl object-cover"
+    />
   ) : (
     <Package className="size-10 shrink-0 rounded-xl bg-stone-100 p-2.5 text-stone-500" />
   );
 }
 
 const day = 86400000;
-const shift = (iso: string, n: number) => new Date(Date.parse(iso) + n * day).toISOString().slice(0, 10);
+const shift = (iso: string, n: number) =>
+  new Date(Date.parse(iso) + n * day).toISOString().slice(0, 10);
 const empty = () => ({ revenue: 0, profit: 0, sold: 0 });
 type Totals = ReturnType<typeof empty>;
 function add(a: Totals, s: Sale) {
@@ -29,14 +36,16 @@ function add(a: Totals, s: Sale) {
   a.sold += Number(s.qty);
   return a;
 }
-const margin = (a: Totals) => (a.revenue ? num((100 * a.profit) / a.revenue) + "%" : "—");
+const margin = (a: Totals) =>
+  a.revenue ? num((100 * a.profit) / a.revenue) + "%" : "—";
 
 function Breakdown({ rows }: { rows: Sale[] }) {
   const { products, stock, shop } = useShop();
   const { lang, t } = useT();
   const ky = lang === "ky";
   const byProduct = new Map<string, Totals>();
-  for (const s of rows) byProduct.set(s.product_id, add(byProduct.get(s.product_id) ?? empty(), s));
+  for (const s of rows)
+    byProduct.set(s.product_id, add(byProduct.get(s.product_id) ?? empty(), s));
   const categories = new Map<string, Totals>();
   const items = products.map((p) => {
     const sum = byProduct.get(p.id) ?? empty();
@@ -54,8 +63,16 @@ function Breakdown({ rows }: { rows: Sale[] }) {
   const sold = items.filter((a) => a.sold > 0);
   const inventory = items.filter((a) => !a.p.is_archived && a.left > 0);
   const lists = [
-    [ky ? "Эң көп сатылган" : "Лидеры продаж", [...sold].sort((a, b) => b.sold - a.sold), "sold"],
-    [ky ? "Эң пайдалуу" : "Лидеры по прибыли", sold.sort((a, b) => b.profit - a.profit), "profit"],
+    [
+      ky ? "Эң көп сатылган" : "Лидеры продаж",
+      [...sold].sort((a, b) => b.sold - a.sold),
+      "sold",
+    ],
+    [
+      ky ? "Эң пайдалуу" : "Лидеры по прибыли",
+      sold.sort((a, b) => b.profit - a.profit),
+      "profit",
+    ],
     [
       ky ? "Сатылган жок · калдык" : "Без продаж · остаток",
       inventory.filter((a) => !a.sold).sort((a, b) => b.left - a.left),
@@ -63,7 +80,9 @@ function Breakdown({ rows }: { rows: Sale[] }) {
     ],
     [
       t("d.low_stock"),
-      inventory.filter((a) => a.left <= (a.p.threshold ?? 3)).sort((a, b) => a.left - b.left),
+      inventory
+        .filter((a) => a.left <= (a.p.threshold ?? 3))
+        .sort((a, b) => a.left - b.left),
       "left",
     ],
   ] as const;
@@ -73,16 +92,25 @@ function Breakdown({ rows }: { rows: Sale[] }) {
         {lists.map(([title, data, key]) => (
           <Card key={title} className="min-w-0 p-4">
             <h3 className="mb-3 font-semibold">{title}</h3>
-            {!data.length && <p className="text-sm text-stone-500">{ky ? "Маалымат жок" : "Нет позиций"}</p>}
+            {!data.length && (
+              <p className="text-sm text-stone-500">
+                {ky ? "Маалымат жок" : "Нет позиций"}
+              </p>
+            )}
             <div className="max-h-72 divide-y divide-stone-100 overflow-auto">
               {data.map((a) => (
-                <div key={a.p.id} className="flex items-center gap-3 py-2 text-sm">
+                <div
+                  key={a.p.id}
+                  className="flex items-center gap-3 py-2 text-sm"
+                >
                   <Photo product={a.p} />
                   <span className="min-w-0 flex-1 truncate" title={a.p.name}>
                     {a.p.name}
                   </span>
                   <strong>
-                    {key === "profit" ? money(a.profit, shop.currency) : num(a[key]) + (ky ? " даана" : " шт.")}
+                    {key === "profit"
+                      ? money(a.profit, shop.currency)
+                      : num(a[key]) + (ky ? " даана" : " шт.")}
                   </strong>
                 </div>
               ))}
@@ -91,39 +119,72 @@ function Breakdown({ rows }: { rows: Sale[] }) {
         ))}
       </div>
       {categories.size > 0 && (
-        <Card className="overflow-auto">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Категория</th>
-                {[t("r.sold"), t("m.revenue"), t("m.profit"), "Маржа"].map((v) => (
-                  <th key={v} className="num">
-                    {v}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from(categories)
-                .sort((a, b) => b[1].revenue - a[1].revenue)
-                .map(([name, v]) => (
-                  <tr key={name}>
-                    <td>{name}</td>
-                    <td className="num">{num(v.sold)}</td>
-                    <td className="num">{money(v.revenue, shop.currency)}</td>
-                    <td className="num">{money(v.profit, shop.currency)}</td>
-                    <td className="num">{margin(v)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </Card>
+        <>
+          <Card className="divide-y divide-stone-100 lg:hidden">
+            <div className="flex justify-between px-3 py-3 text-xs text-stone-500">
+              <span>Категория</span>
+              {t("m.profit")}
+            </div>
+            {Array.from(categories)
+              .sort((a, b) => b[1].revenue - a[1].revenue)
+              .map(([name, v]) => (
+                <ReportRow
+                  key={name}
+                  title={name}
+                  profit={money(v.profit, shop.currency)}
+                  negative={v.profit < 0}
+                  metrics={[
+                    [t("r.sold"), num(v.sold)],
+                    [t("m.revenue"), money(v.revenue, shop.currency)],
+                    ["Маржа", margin(v)],
+                  ]}
+                />
+              ))}
+          </Card>
+          <Card className="hidden lg:block overflow-auto">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Категория</th>
+                  {[t("r.sold"), t("m.revenue"), t("m.profit"), "Маржа"].map(
+                    (v) => (
+                      <th key={v} className="num">
+                        {v}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from(categories)
+                  .sort((a, b) => b[1].revenue - a[1].revenue)
+                  .map(([name, v]) => (
+                    <tr key={name}>
+                      <td>{name}</td>
+                      <td className="num">{num(v.sold)}</td>
+                      <td className="num">{money(v.revenue, shop.currency)}</td>
+                      <td className="num">{money(v.profit, shop.currency)}</td>
+                      <td className="num">{margin(v)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
       )}
     </>
   );
 }
 
-function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: number }) {
+function Chart({
+  rows,
+  start,
+  days,
+}: {
+  rows: Sale[];
+  start: string;
+  days: number;
+}) {
   const { shop, isOwner } = useShop();
   const { lang, t } = useT();
   const [hover, setHover] = useState<number | null>(null);
@@ -133,8 +194,14 @@ function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: numbe
     from: shift(start, i * width),
     to: shift(start, Math.min(days, (i + 1) * width) - 1),
   }));
-  for (const s of rows) add(bins[Math.floor((Date.parse(s.date) - Date.parse(start)) / day / width)], s);
-  const metrics = isOwner ? (["revenue", "profit"] as const) : (["revenue"] as const);
+  for (const s of rows)
+    add(
+      bins[Math.floor((Date.parse(s.date) - Date.parse(start)) / day / width)],
+      s,
+    );
+  const metrics = isOwner
+    ? (["revenue", "profit"] as const)
+    : (["revenue"] as const);
   const values = bins.flatMap((b) => metrics.map((k) => b[k]));
   const high = Math.max(0, ...values),
     low = Math.min(0, ...values);
@@ -151,7 +218,9 @@ function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: numbe
       <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-stone-600">
         {metrics.map((k) => (
           <span key={k} className="flex items-center gap-2">
-            <span className={`size-2.5 rounded-full ${k === "revenue" ? "bg-[#123D32]" : "bg-[#59bf9a]"}`} />
+            <span
+              className={`size-2.5 rounded-full ${k === "revenue" ? "bg-[#123D32]" : "bg-[#59bf9a]"}`}
+            />
             {t("m." + k)}
           </span>
         ))}
@@ -159,7 +228,9 @@ function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: numbe
       </div>
       {!rows.length ? (
         <p className="py-7 text-center text-sm text-stone-500">
-          {lang === "ky" ? "Бул мезгилде сатуу болгон жок" : "За этот период продаж нет"}
+          {lang === "ky"
+            ? "Бул мезгилде сатуу болгон жок"
+            : "За этот период продаж нет"}
         </p>
       ) : (
         <>
@@ -171,7 +242,10 @@ function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: numbe
                 style={{ bottom: (n - low) * scale + "%" }}
               >
                 <span className="absolute right-full -translate-y-1/2 pr-2 text-[10px] whitespace-nowrap text-stone-500">
-                  {n.toLocaleString("ru-RU", { notation: "compact", maximumFractionDigits: 1 })}
+                  {n.toLocaleString("ru-RU", {
+                    notation: "compact",
+                    maximumFractionDigits: 1,
+                  })}
                 </span>
               </div>
             ))}
@@ -205,7 +279,10 @@ function Chart({ rows, start, days }: { rows: Sale[]; start: string; days: numbe
               </button>
             ))}
           </div>
-          <div className="mt-7 min-h-4 text-center text-xs text-stone-600" aria-live="polite">
+          <div
+            className="mt-7 min-h-4 text-center text-xs text-stone-600"
+            aria-live="polite"
+          >
             {active ? hint(active) : ""}
           </div>
         </>
@@ -265,7 +342,8 @@ export function Insights({ reports = false }: { reports?: boolean }) {
   const previous = all?.filter((s) => s.date < start) ?? [];
   function metrics(sales: Sale[]) {
     const total = sales.reduce(add, empty());
-    const tickets = new Set(sales.map((s) => s.ticket ?? s.order_id ?? s.id)).size;
+    const tickets = new Set(sales.map((s) => s.ticket ?? s.order_id ?? s.id))
+      .size;
     return [
       total.revenue,
       ...(isOwner ? [total.profit] : []),
@@ -280,7 +358,9 @@ export function Insights({ reports = false }: { reports?: boolean }) {
     t("r.sold"),
     ky ? "Орточо чек" : "Средний чек",
   ];
-  const options = ky ? ["Бүгүн", "7 күн", "Ай", "Мезгил"] : ["Сегодня", "7 дней", "Месяц", "Период"];
+  const options = ky
+    ? ["Бүгүн", "7 күн", "Ай", "Мезгил"]
+    : ["Сегодня", "7 дней", "Месяц", "Период"];
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -324,19 +404,27 @@ export function Insights({ reports = false }: { reports?: boolean }) {
       ) : all === undefined ? (
         <Spinner />
       ) : all === null ? (
-        <button className="text-red-700 underline" onClick={() => setRetry(retry + 1)}>
+        <button
+          className="text-red-700 underline"
+          onClick={() => setRetry(retry + 1)}
+        >
           {ky ? "Ката. Кайталоо" : "Ошибка загрузки. Повторить"}
         </button>
       ) : (
         <>
           <Card className="p-4 sm:p-5">
-            <div className={`grid grid-cols-2 gap-4 ${isOwner ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+            <div
+              className={`grid grid-cols-2 gap-4 ${isOwner ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}
+            >
               {metrics(rows).map((n, i) => {
                 const diff = n - before[i];
-                const amount = i === titles.length - 2 ? num(n) : money(n, shop.currency);
+                const amount =
+                  i === titles.length - 2 ? num(n) : money(n, shop.currency);
                 return (
                   <div key={i}>
-                    <div className="text-xs font-medium text-stone-500">{titles[i]}</div>
+                    <div className="text-xs font-medium text-stone-500">
+                      {titles[i]}
+                    </div>
                     <div className="my-1 text-lg font-semibold tracking-tight text-[#123D32] tabular-nums sm:text-xl">
                       {amount}
                     </div>
@@ -344,7 +432,9 @@ export function Insights({ reports = false }: { reports?: boolean }) {
                       className={`text-xs font-medium ${diff > 0 ? "text-emerald-700" : diff < 0 ? "text-red-700" : "text-stone-500"}`}
                     >
                       {before[i]
-                        ? (diff > 0 ? "+" : "") + num((diff / Math.abs(before[i])) * 100) + "%"
+                        ? (diff > 0 ? "+" : "") +
+                          num((diff / Math.abs(before[i])) * 100) +
+                          "%"
                         : diff
                           ? ky
                             ? "Мурун 0"
@@ -356,12 +446,15 @@ export function Insights({ reports = false }: { reports?: boolean }) {
               })}
             </div>
             <p className="mt-3 text-xs text-stone-500">
-              {fmtDate(start)} – {fmtDate(end)} · {ky ? "салыштыруу" : "сравнение с"} {fmtDate(prev)} –{" "}
+              {fmtDate(start)} – {fmtDate(end)} ·{" "}
+              {ky ? "салыштыруу" : "сравнение с"} {fmtDate(prev)} –{" "}
               {fmtDate(shift(start, -1))}
             </p>
             <Chart rows={rows} start={start} days={days} />
             {isOwner && (
-              <p className="text-sm font-medium text-[#123D32]">Маржа · {margin(rows.reduce(add, empty()))}</p>
+              <p className="text-sm font-medium text-[#123D32]">
+                Маржа · {margin(rows.reduce(add, empty()))}
+              </p>
             )}
           </Card>
           {reports && isOwner && <Breakdown rows={rows} />}

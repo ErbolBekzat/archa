@@ -2,12 +2,15 @@
 
 import {
   useCallback,
+  useSyncExternalStore,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import { HistoryFilters, MobileHistory } from "./mobile-history";
 import { Register, paymentLabel } from "./register";
 import { Plus } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -86,8 +89,21 @@ export function ProductSelect({
   );
 }
 
+// Keep only one copy of potentially thousands of history rows in the DOM.
+const desktopQuery = "(min-width: 64rem)";
+function subscribeLayout(listener: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
 export function Movements({ kind }: { kind: Kind }) {
   const { t, lang } = useT();
+  const desktop = useSyncExternalStore(
+    subscribeLayout,
+    () => window.matchMedia(desktopQuery).matches,
+    () => false,
+  );
   const params = useSearchParams();
   const { shop, isOwner, products, refresh } = useShop();
   const isSale = kind === "sales";
@@ -114,7 +130,9 @@ export function Movements({ kind }: { kind: Kind }) {
   );
   const cur = shop.currency;
 
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const id = ++request.current;
     setRows(null);
     const out: Row[] = [];
     for (let from = 0; ; from += 1000) {
@@ -129,6 +147,7 @@ export function Movements({ kind }: { kind: Kind }) {
         q = q.gte("date", `${month}-01`).lt("date", `${nextMonth(month)}-01`);
       if (productFilter) q = q.eq("product_id", productFilter);
       const { data } = await q;
+      if (id !== request.current) return;
       out.push(...((data as Row[]) ?? []));
       if (!data || data.length < 1000) break;
     }
@@ -190,15 +209,16 @@ export function Movements({ kind }: { kind: Kind }) {
   }
 
   async function del(id: string) {
-    if (!confirm(t("a.confirm_delete"))) return;
+    if (!confirm(t("a.confirm_delete"))) return false;
     const { error } = await supabase.from(kind).delete().eq("id", id);
     if (error) {
       alert(t(errKey(error)));
-      return;
+      return false;
     }
     setEditing(null);
     load();
     refresh();
+    return true;
   }
 
   return (
@@ -208,12 +228,23 @@ export function Movements({ kind }: { kind: Kind }) {
         actions={
           <Button onClick={() => toggleRegister(true)}>
             <Plus className="h-4 w-4" />
-            {t(isSale ? "m.add_sale" : "m.add_purchase")}
+            <span className="hidden lg:inline">
+              {t(isSale ? "m.add_sale" : "m.add_purchase")}
+            </span>
+            <span className="lg:hidden">{t("a.add")}</span>
           </Button>
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <HistoryFilters
+        month={month}
+        months={months}
+        setMonth={setMonth}
+        products={products}
+        product={productFilter}
+        setProduct={setProductFilter}
+      />
+      <div className="mb-4 hidden lg:flex flex-wrap gap-2">
         <Select
           className="max-w-[10rem]"
           value={month}
@@ -237,7 +268,7 @@ export function Movements({ kind }: { kind: Kind }) {
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-stone-600">
+      <div className="mb-3 hidden lg:flex flex-wrap gap-x-6 gap-y-1 text-sm text-stone-600">
         <span>{t("m.count", { n: rows?.length ?? 0 })}</span>
         <span>
           {t("m.qty")}: <b>{num(totals.qty)}</b>
@@ -261,6 +292,23 @@ export function Movements({ kind }: { kind: Kind }) {
 
       {rows === null ? (
         <Spinner />
+      ) : !desktop ? (
+        <MobileHistory
+          rows={rows}
+          sale={isSale}
+          cur={cur}
+          totals={totals}
+          byId={byId}
+          edit={
+            isOwner
+              ? (row) => {
+                  setError("");
+                  setEditing(row);
+                }
+              : undefined
+          }
+          remove={isOwner ? del : undefined}
+        />
       ) : (
         <Card className="overflow-x-auto">
           <table className="tbl">

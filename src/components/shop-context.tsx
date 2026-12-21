@@ -303,7 +303,6 @@ export function ShopShell({ children }: { children: ReactNode }) {
               {value.shop.name}
             </Link>
             <div className="flex items-center gap-2">
-              <LangSwitch />
               <button
                 title={t("d.new_orders")}
                 aria-label={t("d.new_orders")}
@@ -319,20 +318,6 @@ export function ShopShell({ children }: { children: ReactNode }) {
               >
                 <Bell size={18} />
               </button>
-              <Link
-                href={`${base}/reports`}
-                className="rounded-md p-1.5 text-stone-600 hover:bg-stone-100"
-                aria-label={t("nav.reports")}
-              >
-                <BarChart3 className="h-5 w-5" />
-              </Link>
-              <Link
-                href={`${base}/settings`}
-                className="rounded-md p-1.5 text-stone-600 hover:bg-stone-100"
-                aria-label={t("nav.settings")}
-              >
-                <Settings className="h-5 w-5" />
-              </Link>
             </div>
           </header>
           <main className="mx-auto max-w-6xl p-4 sm:p-6">{children}</main>
@@ -341,13 +326,13 @@ export function ShopShell({ children }: { children: ReactNode }) {
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           <button
             aria-label={quick}
-            className="col-start-3 row-start-1 m-auto rounded-2xl bg-emerald-900 p-3 text-white"
+            className="col-start-3 row-start-1 m-auto rounded-2xl shadow-md ring-4 ring-emerald-50 bg-emerald-900 p-3 text-white"
             onClick={() => setSheet("quick")}
           >
             <Plus size={21} />
           </button>
           <button
-            className="col-start-5 row-start-1 flex flex-col items-center justify-center text-[11px]"
+            className={`col-start-5 row-start-1 flex flex-col items-center justify-center text-[11px] ${[nav[2], nav[3], nav[5], nav[6]].some((n) => active(n.href)) ? "font-bold text-emerald-900 bg-emerald-50" : "text-stone-500"}`}
             onClick={() => setSheet("more")}
           >
             <Ellipsis size={21} />
@@ -357,7 +342,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             <Link
               key={n.href}
               href={n.href}
-              className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] ${active(n.href) ? "text-emerald-800" : "text-stone-500"}`}
+              className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] ${active(n.href) ? "text-emerald-900 font-bold bg-emerald-50" : "text-stone-500"}`}
             >
               <n.icon className="h-5 w-5" />
               <span className="max-w-full truncate px-1">{n.label}</span>
@@ -374,6 +359,12 @@ export function ShopShell({ children }: { children: ReactNode }) {
           onClose={() => setSheet(null)}
           title={sheet === "quick" ? quick : more}
         >
+          {sheet === "more" && (
+            <div className="flex items-center justify-between pb-2">
+              <span>{ky ? "Тил" : "Язык"}</span>
+              <LangSwitch />
+            </div>
+          )}
           {(sheet === "quick" ? actions : [nav[3], nav[2], nav[5], nav[6]]).map(
             (n) => (
               <Link
@@ -431,15 +422,13 @@ function Adjustment({ done }: { done: () => void }) {
         const delta = Number(data.get("delta"));
         if (!delta || busy) return;
         setBusy(true);
-        const { error } = await supabase
-          .from("adjustments")
-          .insert({
-            shop_id: shop.id,
-            product_id: id,
-            size: size || null,
-            delta,
-            reason: data.get("reason"),
-          });
+        const { error } = await supabase.from("adjustments").insert({
+          shop_id: shop.id,
+          product_id: id,
+          size: size || null,
+          delta,
+          reason: data.get("reason"),
+        });
         setBusy(false);
         if (error)
           return setError(
