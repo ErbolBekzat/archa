@@ -1,0 +1,79 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(36px, 4vw, 72px) clamp(145px, 13vw, 240px);
+}
+
+.hero::before,
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: clamp(300px, 26vw, 460px);
+  background: linear-gradient(transparent 89%, #0a352d), url(/ala-too.webp) center / 100% 100%;
+  mask-image: linear-gradient(transparent, black 20%);
+}
+
+.sun {
+  width: 22px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#e67926 0deg 8deg, transparent 8deg 22.5deg);
+  mask-image: radial-gradient(transparent 28%, black 30%);
+}
+
+.title {
+  font-size: clamp(3rem, 5.05vw, 4.6rem);
+  letter-spacing: -.065em;
+  font-weight: 600;
+  line-height: 1.03;
+}
+
+.title span {
+  display: block;
+  color: #147459;
+  font: italic 1.1em/1.05 Georgia, "Times New Roman", serif;
+  letter-spacing: -.055em;
+}
+
+@media (width >= 64rem) {
+  .intro::before {
+    content: none;
+  }
+  .hero::before {
+    mask-image: linear-gradient(transparent 31%, black 44%);
+  }
+}
+
+@media (width < 64rem) {
+  .hero {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .hero::before {
+    height: 100%;
+    background: #0a352d;
+    mask-image: none;
+  }
+  .intro {
+    position: relative;
+    margin-inline: auto;
+    padding-bottom: clamp(154px, 24vw, 240px);
+  }
+  .intro::before {
+    left: 50%;
+    width: 100vw;
+    height: calc(100% + 80px);
+    translate: -50% 0;
+    background-color: #fbf5e7;
+    background-size: 100% 35px, auto clamp(190px, 33vw, 300px);
+    background-position: center bottom, 16% bottom;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(transparent, #0a352d), url(/ala-too.webp);
+    mask-image: none;
+  }
+  .title {
+    font-size: clamp(1.9rem, 9.6vw, 3.6rem);
+  }
+}

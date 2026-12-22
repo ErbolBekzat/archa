@@ -82,7 +82,7 @@ function Inventory() {
           isOwner && (
             <Link
               href={path + "?new=1"}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-950"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-900 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-950"
             >
               <Plus size={17} />
               {t("p.new")}
@@ -136,7 +136,7 @@ function Inventory() {
         ))}
       </div>
       <Card className="divide-y divide-stone-100 overflow-hidden">
-        <div className="hidden grid-cols-[1fr_18%_18%_15%_24px] gap-3 bg-stone-50/70 px-4 py-3 text-right text-xs text-stone-500 md:grid">
+        <div className="hidden grid-cols-[1fr_18%_18%_15%_24px] gap-3 bg-emerald-50 px-4 py-3 text-right text-xs font-semibold text-emerald-900 md:grid">
           <span className="text-left">
             {t("p.name")} · {rows.length}
           </span>
@@ -150,7 +150,7 @@ function Inventory() {
             <Link
               key={p.id}
               href={path + "?product=" + p.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 p-3 text-sm hover:bg-emerald-50/50 md:grid-cols-[minmax(0,1fr)_18%_18%_15%_24px] md:gap-3 md:px-4"
+              className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 p-3 text-sm transition-colors hover:bg-emerald-50/50 md:grid-cols-[minmax(0,1fr)_18%_18%_15%_24px] md:gap-3 md:px-4"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <div className="grid size-13 shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-100 text-stone-400">

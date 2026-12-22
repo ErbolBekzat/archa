@@ -268,7 +268,7 @@ export function Movements({ kind }: { kind: Kind }) {
         </div>
       </div>
 
-      <div className="mb-3 hidden lg:flex flex-wrap gap-x-6 gap-y-1 text-sm text-stone-600">
+      <div className="mb-3 hidden flex-wrap gap-x-6 gap-y-1 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 lg:flex">
         <span>{t("m.count", { n: rows?.length ?? 0 })}</span>
         <span>
           {t("m.qty")}: <b>{num(totals.qty)}</b>

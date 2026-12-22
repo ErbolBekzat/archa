@@ -47,13 +47,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
+    <div className="archa-valley flex min-h-dvh flex-col items-center justify-center px-5 pt-10 pb-[20vh]">
       <div className="mb-6 flex w-full max-w-sm items-center justify-between">
-        <Link href="/"><Logo /></Link>
+        <Link href="/"><Logo className="text-2xl" /></Link>
         <LangSwitch />
       </div>
-      <Card className="w-full max-w-sm p-6">
-        <h1 className="mb-5 text-lg font-semibold">{mode === "login" ? t("auth.login") : t("auth.register")}</h1>
+      <Card className="w-full max-w-sm p-6 sm:p-8">
+        <h1 className="archa-heading mb-6">{mode === "login" ? t("auth.login") : t("auth.register")}</h1>
         <form onSubmit={submit} className="space-y-4">
           <Field label={t("auth.email")}>
             <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />

@@ -56,7 +56,7 @@ export default function ShopsPage() {
   if (loading || !session || list === null) return <Spinner />;
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-6">
+    <div className="archa-valley min-h-dvh px-4 pt-6 pb-[30vh] [&>*]:mx-auto [&>*]:max-w-2xl">
       <header className="mb-8 flex items-center justify-between">
         <Logo />
         <div className="flex items-center gap-2">
@@ -67,12 +67,12 @@ export default function ShopsPage() {
       </header>
 
       <InstallAppButton className="mb-6 w-full sm:w-auto" />
-      <h1 className="mb-4 text-xl font-semibold">{t("nav.shops")}</h1>
+      <h1 className="archa-heading mb-5">{t("nav.shops")}</h1>
       {list.length === 0 && <p className="mb-4 text-sm text-stone-500">{t("shops.none")}</p>}
       <div className="space-y-2">
         {list.map((m) => (
           <Link key={m.shops.id} href={`/app/${m.shops.id}`}>
-            <Card className="flex items-center justify-between p-4 hover:border-emerald-700/40">
+            <Card className="flex items-center justify-between gap-3 p-5 transition hover:border-emerald-700/40 hover:shadow-md">
               <div>
                 <div className="font-medium">{m.shops.name}</div>
                 <div className="text-xs text-stone-500">/{m.shops.slug}</div>
@@ -86,7 +86,7 @@ export default function ShopsPage() {
         ))}
       </div>
 
-      <Card className="mt-8 p-5">
+      <Card className="mt-8 p-6">
         <h2 className="mb-4 font-semibold">{t("shops.create")}</h2>
         <form onSubmit={create} className="space-y-4">
           <Field label={t("shops.name")}>

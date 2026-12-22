@@ -219,7 +219,7 @@ function Chart({
         {metrics.map((k) => (
           <span key={k} className="flex items-center gap-2">
             <span
-              className={`size-2.5 rounded-full ${k === "revenue" ? "bg-[#123D32]" : "bg-[#59bf9a]"}`}
+              className={`size-2.5 rounded-full ${k === "revenue" ? "bg-[#123D32]" : "bg-[#e89142]"}`}
             />
             {t("m." + k)}
           </span>
@@ -234,7 +234,7 @@ function Chart({
         </p>
       ) : (
         <>
-          <div className="relative ml-14 flex h-36">
+          <div className="relative ml-14 flex h-44">
             {Array.from(new Set([high, high / 2, 0, low])).map((n) => (
               <div
                 key={n}
@@ -263,7 +263,7 @@ function Chart({
                 {metrics.map((k) => (
                   <span key={k} className="relative h-full w-[39%] max-w-12">
                     <span
-                      className={`absolute inset-x-0 rounded-sm ${k === "revenue" ? "bg-[#123D32]" : "bg-[#59bf9a]"}`}
+                      className={`absolute inset-x-0 rounded-md ${k === "revenue" ? "bg-[#123D32]" : "bg-[#e89142]"}`}
                       style={{
                         height: Math.abs(b[k]) * scale + "%",
                         bottom: (Math.min(0, b[k]) - low) * scale + "%",

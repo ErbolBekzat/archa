@@ -467,8 +467,8 @@ export function CatalogView({ data }: { data: Catalog }) {
     setDone(t("c.sent", { n: number }));
   }
   return (
-    <div className="min-h-screen bg-[#fafaf6] text-[#16352e]">
-      <header className="sticky top-0 z-30 border-b border-black/5 bg-[#fafaf6]/95 backdrop-blur">
+    <div className="min-h-screen bg-[#fbf8ef] text-[#16352e]">
+      <header className="sticky top-0 z-30 border-b border-black/5 bg-[#fbf8ef]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           {brand.logo?.startsWith("https://") ? (
             <img
@@ -502,15 +502,17 @@ export function CatalogView({ data }: { data: Catalog }) {
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-32">
         <section className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-3xl bg-[#123e33] p-6 text-white sm:min-h-72 sm:p-10">
-          {hero && (
+          {hero ? (
             <img
               alt=""
               src={photoUrl(hero)}
               className="absolute inset-0 -z-20 size-full object-cover"
             />
+          ) : (
+            <div className="absolute inset-0 -z-20 bg-[url(/ala-too.webp)] bg-cover bg-center" />
           )}
-          <div className="absolute inset-0 -z-10 bg-linear-to-r from-black/70 via-black/35 to-black/10" />
-          <h1 className="text-4xl font-semibold tracking-tight wrap-anywhere sm:text-6xl">
+          <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#082b25]/90 via-[#082b25]/65 to-[#082b25]/25" />
+          <h1 className="font-serif text-5xl tracking-tight italic wrap-anywhere sm:text-7xl">
             {shop.name}
           </h1>
           {shop.verified && (
@@ -767,7 +769,7 @@ export function CatalogView({ data }: { data: Catalog }) {
         )}
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {list.map((p) => (
-            <div key={p.id} className="relative min-w-0">
+            <div key={p.id} className="relative min-w-0 rounded-2xl border border-stone-200 bg-white pb-4 shadow-sm transition-shadow hover:shadow-md">
             <button
               aria-label={favs.includes(p.id) ? tr("Убрать из избранного", "Тандалгандардан алып салуу") : tr("В избранное", "Тандалгандарга")}
               aria-pressed={favs.includes(p.id)}
@@ -778,15 +780,15 @@ export function CatalogView({ data }: { data: Catalog }) {
             </button>
             <button
               onClick={() => show(p)}
-              className="group flex w-full min-w-0 flex-col text-left"
+              className="group flex w-full min-w-0 flex-col text-left [&>span]:px-3"
             >
-              <div className="relative w-full overflow-hidden rounded-2xl bg-stone-100">
+              <div className="relative w-full overflow-hidden rounded-t-2xl bg-stone-100">
                 <Photo
                   p={p}
                   className={`aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-105 ${available(p) ? "" : "opacity-50"}`}
                 />
                 {(!available(p) || p.featured) && (
-                  <span className="absolute top-3 left-3 rounded-full bg-[#dcf8e8] px-3 py-1 text-xs font-medium">
+                  <span className="absolute top-2 left-2 max-w-[calc(100%-3.5rem)] rounded-xl bg-[#dcf8e8] px-2 py-1 text-xs font-medium">
                     {available(p)
                       ? tr("Выбор магазина", "Дүкөндүн тандоосу")
                       : t("c.out_of_stock")}
@@ -803,7 +805,7 @@ export function CatalogView({ data }: { data: Catalog }) {
                   </span>
                 )}
               </div>
-              <span className="mt-3 line-clamp-2 text-sm">{p.name}</span>
+              <span className="mt-3 line-clamp-2 text-sm font-semibold wrap-anywhere">{p.name}</span>
               <span className="mt-1">
                 <PriceTag price={p.price} now={cardPrice(p)} cur={cur} />
               </span>

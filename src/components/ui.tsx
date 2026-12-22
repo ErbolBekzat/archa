@@ -31,13 +31,13 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
     />
   );
 }
 
 const fieldCls =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15 disabled:bg-stone-100";
+  "w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15 disabled:bg-stone-100";
 
 export function Input({
   className = "",
@@ -98,7 +98,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-stone-200 bg-white shadow-xs ${className}`}
+      className={`rounded-2xl border border-stone-200 bg-white shadow-[0_4px_18px_-10px_#123d3226] ${className}`}
     >
       {children}
     </div>
@@ -121,9 +121,9 @@ export function Stat({
         ? "text-red-700"
         : "text-stone-900";
   return (
-    <Card className="p-4">
-      <div className="text-xs text-stone-500">{label}</div>
-      <div className={`mt-1 text-xl font-semibold tabular-nums ${color}`}>
+    <Card className="min-w-0 p-4">
+      <div className="flex items-start gap-2 text-xs font-medium text-stone-600 before:mt-1 before:size-2 before:shrink-0 before:rounded-full before:bg-[#ed994a]">{label}</div>
+      <div className={`mt-3 text-lg font-semibold tracking-tight tabular-nums wrap-anywhere sm:text-xl ${color}`}>
         {value}
       </div>
     </Card>
@@ -190,7 +190,7 @@ export function Modal({
       <div
         className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-100 bg-white px-5 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-stone-50 px-5 py-4">
           <h2 className="font-semibold text-stone-900">{title}</h2>
           <button
             type="button"
@@ -236,7 +236,7 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold text-stone-900">{title}</h1>
+      <h1 className="archa-heading">{title}</h1>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

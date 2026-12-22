@@ -64,7 +64,7 @@ export default function Dashboard() {
           <Link
             key={path}
             href={base + path + "?new=1"}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition hover:opacity-80 ${i ? "border-stone-200 bg-white text-[#123D32]" : "border-[#123D32] bg-[#123D32] text-white"}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2.5 text-sm font-medium transition hover:opacity-80 ${i ? "border-stone-200 bg-white text-[#123D32]" : "border-[#123D32] bg-[#123D32] text-white"}`}
           >
             <Icon size={17} />
             {label}
@@ -73,7 +73,7 @@ export default function Dashboard() {
       />
       <div className="space-y-5">
         {isOwner && done < steps.length && (
-          <section className="rounded-2xl bg-[#123D32] p-5 text-white">
+          <section className="archa-ridge rounded-2xl p-5 text-white">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold">
                 {ky ? "Алгачкы кадамдар" : "Первые шаги"} · {done}/{steps.length}

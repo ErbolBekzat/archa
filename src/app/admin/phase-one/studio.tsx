@@ -197,7 +197,7 @@ export default function Studio() {
   });
   return (
     <div className="min-h-dvh pb-32 text-stone-900 wrap-anywhere">
-      <header className="bg-emerald-900 text-white">
+      <header className="archa-ridge text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-1 px-3 py-3 sm:px-6">
           <div>
             <div className="flex items-center gap-2 text-xl font-semibold tracking-tight">

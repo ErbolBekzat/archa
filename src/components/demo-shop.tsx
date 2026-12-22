@@ -104,10 +104,10 @@ function Trend({ extra }: { extra: number }) {
             key={i}
             cx={x}
             cy={y}
-            fill="#098262"
+            fill={i === 6 ? "#f89135" : "#098262"}
             stroke="white"
             strokeWidth="2"
-            r={i === 6 ? 6 : 4}
+            r={i === 6 ? 7 : 4}
           >
             <title>{money(values[i])}</title>
           </circle>
@@ -163,13 +163,9 @@ export function DemoShop({
     <section
       id="demo"
       aria-label={ky ? "Демо дүкөн" : "Демо-магазин"}
-      className="scroll-mt-4 rounded-3xl bg-[#d8f3e6] p-2 sm:p-5"
-      style={{
-        backgroundImage: "radial-gradient(#9fd4bb 0.8px, transparent 1px)",
-        backgroundSize: "16px 16px",
-      }}
+      className="mx-auto w-full max-w-[520px] scroll-mt-5 self-start lg:mt-6"
     >
-      <div className="rounded-2xl border border-[#cde1d7] bg-white p-4 text-sm shadow-[0_14px_36px_-18px_#15593e66] sm:p-6">
+      <div className="rounded-[26px] border border-black/5 bg-white p-4 text-sm shadow-[0_25px_65px_-20px_#123d3250,0_3px_8px_#123d3210] sm:p-6">
         <div className="flex items-center gap-2">
           <span className="rounded-xl bg-[#123d32] p-2 text-white">
             <Store size={18} />
@@ -203,7 +199,7 @@ export function DemoShop({
                 onTab(i);
                 setNotice(0);
               }}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold sm:text-sm ${tab === i ? "bg-white text-[#123d32] shadow-sm" : "text-[#526a61] hover:text-emerald-800"}`}
+              className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold sm:text-sm ${tab === i ? "bg-[#123d32] text-white shadow-sm" : "text-[#526a61] hover:text-emerald-800"}`}
             >
               <Icon size={16} className="hidden sm:block" />
               {tabs[i]}

@@ -387,16 +387,16 @@ export function Register({ initialId, kind, close, changed }: Props) {
         e.preventDefault();
         dismiss();
       }}
-      className="m-auto h-dvh max-h-dvh w-full max-w-6xl bg-[#f5f8f6] text-[#123D32] backdrop:bg-black/40 sm:h-[90dvh] sm:rounded-3xl"
+      className="m-auto h-dvh max-h-dvh w-full max-w-6xl bg-stone-50 text-[#123D32] backdrop:bg-black/40 sm:h-[90dvh] sm:rounded-3xl"
     >
       <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
-        <header className="flex items-center justify-between border-b border-black/5 bg-white px-4 py-3">
+        <header className="flex items-center justify-between border-b border-black/5 bg-emerald-900 px-4 py-3 text-white">
           <h2 className="font-semibold">
             {t(sale ? "m.add_sale" : "m.add_purchase")}
           </h2>
           <button
             aria-label={t("a.cancel")}
-            className="rounded-full bg-stone-100 p-2"
+            className="rounded-full bg-white/15 p-2"
             onClick={dismiss}
           >
             <X size={19} />
@@ -522,7 +522,7 @@ export function Register({ initialId, kind, close, changed }: Props) {
                     <button
                       key={p.id}
                       onClick={() => add(p)}
-                      className="relative flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-white text-left hover:border-emerald-600"
+                      className="relative flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:border-emerald-600 hover:shadow-md"
                     >
                       {p.photos[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element

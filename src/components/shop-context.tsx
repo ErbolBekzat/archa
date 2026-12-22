@@ -220,10 +220,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
   return (
     <Ctx value={value}>
       <div className="min-h-screen lg:flex">
-        <aside className="hidden sticky top-0 h-dvh overflow-auto w-60 shrink-0 border-r border-stone-200 bg-white lg:flex lg:flex-col">
-          <div className="border-b border-stone-100 p-4">
+        <aside className="hidden sticky top-0 h-dvh overflow-auto w-60 shrink-0 border-r border-stone-200 bg-[#fffdf7] lg:flex lg:flex-col">
+          <div className="archa-masthead p-5 pb-16">
             <Link href="/app">
-              <Logo />
+              <Logo className="text-2xl" />
             </Link>
             <div className="mt-3 truncate text-sm font-medium text-stone-800">
               {value.shop.name}
@@ -232,10 +232,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
               {t(`role.${value.role}`)}
             </div>
           </div>
-          <nav className="flex-1 space-y-0.5 p-2">
+          <nav className="flex-1 space-y-1 p-3">
             <Link
               href={base + "/sales?new=1"}
-              className="mb-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-900 text-sm font-semibold text-white"
+              className="mb-2 flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-900 text-sm font-semibold text-white"
             >
               <Plus size={17} />
               {t("m.add_sale")}
@@ -245,7 +245,8 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <Link
                 key={n.href}
                 href={n.href}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${active(n.href) ? "bg-emerald-50 font-medium text-emerald-900" : "text-stone-600 hover:bg-stone-50"}`}
+                aria-current={active(n.href) ? "page" : undefined}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ${active(n.href) ? "bg-emerald-900 font-semibold text-white" : "text-stone-600 hover:bg-stone-50"}`}
               >
                 <n.icon className="h-4 w-4" />
                 <span className="flex-1">{n.label}</span>
@@ -300,7 +301,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
         <div className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <OfflineBanner />
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-[#fffdf7]/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
             <Link href="/app" className="truncate font-medium">
               {value.shop.name}
             </Link>
@@ -325,10 +326,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
           <main className="mx-auto max-w-6xl p-4 sm:p-6">{children}</main>
         </div>
 
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-hidden rounded-t-2xl border-t border-stone-200 bg-[#fffdf7] shadow-[0_-6px_24px_#123d320d] pb-[env(safe-area-inset-bottom)] lg:hidden">
           <button
             aria-label={quick}
-            className="col-start-3 row-start-1 m-auto rounded-2xl shadow-md ring-4 ring-emerald-50 bg-emerald-900 p-3 text-white"
+            className="col-start-3 row-start-1 m-auto rounded-full bg-[#ffb569] p-3 text-emerald-950 shadow-sm"
             onClick={() => setSheet("quick")}
           >
             <Plus size={21} />
